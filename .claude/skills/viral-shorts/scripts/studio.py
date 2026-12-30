@@ -448,7 +448,7 @@ def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, i
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     flags = ["--headless=new", "--window-size=1080,1920", "--hide-scrollbars", "--mute-audio", "--ignore-gpu-blocklist", "--enable-webgl"]
-    if platform.system() == "Linux":      # CI runners have no GPU: use SwiftShader software WebGL
+    if platform.system() == "Linux" or os.environ.get("STUDIO_SOFTGL"):   # CI runners have no GPU: SwiftShader software WebGL
         flags += ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"]
     (day / "qa").mkdir(exist_ok=True)
     clog = open(day / "qa" / "chrome.log", "w")
@@ -479,6 +479,15 @@ def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, i
     clog.close()
     startup = round(st["first_at"] - t0, 1) if st["first_at"] else None
     return {"errors": st["errors"], "frames": st["frames"], "ok": st["done"].is_set() and not st["errors"], "reason": reason, "startup_s": startup}
+
+
+# Render quality presets (URL flags read by engine.js). "cpu" is for GitHub runners (software WebGL):
+# 3D at half resolution, no MSAA, no bloom; characters, captions and watermark stay full resolution.
+QUALITY = {"full": "", "lite": "q=lite", "cpu": "q=lite&scale=0.5&msaa=0&bloom=0"}
+
+
+def quality() -> str:
+    return QUALITY.get(cfg().get("render_quality", "cpu"), QUALITY["cpu"])
 
 
 def duration(day: Path) -> float:
@@ -533,7 +542,7 @@ def cmd_check(a):
         p = shots_dir / f"smoke_{i}.jpg"
         p.write_bytes(body)
         saved.append(str(p))
-    r = browse(day, f"qa=1&q=lite&times={times}", on_frame=keep, timeout=150)
+    r = browse(day, f"qa=1&{quality()}&times={times}", on_frame=keep, timeout=300)
     if r["errors"] or not r["ok"]:
         out({"ok": False, "stage": "runtime", "errors": r["errors"], "reason": r["reason"], "auto_fixed": fixed, "warnings": warnings}, 1)
     out({"ok": True, "auto_fixed": fixed, "warnings": warnings, "smoke_frames": saved, "startup_s": r["startup_s"]})
@@ -566,8 +575,8 @@ def cmd_sheets(a):
         p.write_bytes(body)
         chunk = times[i * per:(i + 1) * per]
         listing.append({"file": str(p.relative_to(REPO) if p.is_relative_to(REPO) else p), "from": chunk[0], "to": chunk[-1]})
-    r = browse(day, f"sheet=1&q=lite&cols=3&rows=3&times={','.join(map(str, times))}", on_frame=keep,
-               timeout=90 + 1.2 * len(times), idle=60)
+    r = browse(day, f"sheet=1&{quality()}&cols=3&rows=3&times={','.join(map(str, times))}", on_frame=keep,
+               timeout=240 + 3.0 * len(times), idle=120)
     listing.sort(key=lambda x: x["from"])
     out({"ok": r["ok"], "frames": len(times), "sheets": listing, "errors": r["errors"], "reason": r["reason"],
          "how_to_read": "each sheet is 3x3, read left-to-right, top-to-bottom; the yellow label on each tile is its second"},
@@ -582,7 +591,8 @@ def cmd_render(a):
     fps = int(a.fps or c.get("fps", 24))
     total = max(1, round(dur * fps))
     video = day / "video.mp4"
-    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(fps), "-c:v", "mjpeg", "-i", "-",
+    # frames arrive as raw RGBA 1080x1920 (no JPEG step in the browser) and go straight into the encoder
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "1080x1920", "-framerate", str(fps), "-i", "-",
                            "-i", str(day / "audio.mp3"), "-c:v", "libx264", "-preset", "veryfast", "-crf", str(c.get("crf", 23)),
                            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(video)],
                           stdin=subprocess.PIPE)
@@ -590,6 +600,8 @@ def cmd_render(a):
     prog = {"n": 0}
 
     def feed(i, body):
+        if len(body) != 1080 * 1920 * 4:
+            raise RuntimeError(f"frame {i}: got {len(body)} bytes, expected raw RGBA")
         ff.stdin.write(body)
         prog["n"] += 1
         if prog["n"] % (fps * 10) == 0:
@@ -598,9 +610,8 @@ def cmd_render(a):
 
     def thumb(body):
         (day / "thumbnail.jpg").write_bytes(body)
-    quality = "&q=lite" if c.get("render_quality", "lite") == "lite" else ""
-    r = browse(day, f"render=1&fps={fps}&dur={dur:.3f}{quality}", on_frame=feed, on_thumb=thumb,
-               timeout=180 + total * 2.0, idle=90)
+    r = browse(day, f"render=1&raw=1&fps={fps}&dur={dur:.3f}&{quality()}", on_frame=feed, on_thumb=thumb,
+               timeout=240 + total * 3.0, idle=120)
     ff.stdin.close()
     ff.wait()
     if not r["ok"] or prog["n"] < total * 0.98 or not video.exists():

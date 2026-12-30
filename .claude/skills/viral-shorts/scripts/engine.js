@@ -406,8 +406,10 @@ export function createRicksStudio(opts = {}) {
   renderer.setPixelRatio(1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = opts.exposure ?? 1.15;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = QLITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  // ?shadows=basic: hard-edged but cheap shadows for CPU-only renders; ?shadows=0 turns them off
+  const QSH = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('shadows') : null;
+  renderer.shadowMap.enabled = QSH !== '0';
+  renderer.shadowMap.type = QSH === 'basic' ? THREE.BasicShadowMap : (QLITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
@@ -449,13 +451,15 @@ export function createRicksStudio(opts = {}) {
     opts.bloomRadius ?? 0.18,
     opts.bloomThreshold ?? 0.985
   );
-  composer.addPass(bloom);
+  // ?bloom=0 skips the glow pass: it is subtle at phone size but costs a lot on a CPU-only renderer
+  if (!(typeof location !== 'undefined' && new URLSearchParams(location.search).get('bloom') === '0')) composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
   const compCanvas = document.createElement('canvas');
   compCanvas.width = W;
   compCanvas.height = H;
-  const ctx2d = compCanvas.getContext('2d');
+  // lite (CPU) renders: a CPU-backed canvas makes the per-frame JPEG encode ~10x cheaper than a GPU-backed one under software GL
+  const ctx2d = compCanvas.getContext('2d', QLITE ? { willReadFrequently: true } : undefined);
 
   // Style canvas cleanly for browser interactive playback
   Object.assign(compCanvas.style, {
@@ -2128,10 +2132,13 @@ export function runSceneHarness({ studio, scene, camera, captions = [], voiceSeg
   if (isRender) {
     const totalFrames = Math.max(1, Math.round(dur * fps));
     (async () => {
+      // ?raw=1: send raw RGBA pixels (getImageData is ~10x cheaper than a JPEG encode under software GL)
+      const raw = params.get('raw') === '1';
       for (let f = 0; f < totalFrames; f++) {
         const t = Math.min(dur - 0.001, f / fps);
         stepAt(t);
-        await postBlob(`/frame?i=${f}`, await toJpegBlob(0.90));
+        if (raw) await postBlob(`/frame?i=${f}&raw=1`, studio.ctx2d.getImageData(0, 0, W, H).data);
+        else await postBlob(`/frame?i=${f}`, await toJpegBlob(0.90));
       }
       const tHero = thumbSpec.time ?? Math.min(dur * 0.45, Math.max(0.2, dur * 0.18));
       if (onThumbSetup) onThumbSetup(tHero);
