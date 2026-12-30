@@ -10,7 +10,7 @@ const VOICE_SEGMENTS = await (await fetch('/voice_timings.json')).json();
 const CAPTIONS = await (await fetch('/captions.json')).json();
 const DUR = (await (await fetch('/audio.json')).json()).duration;
 
-const studio = createStudio({ watermark: 'sasuke.explore', bloomStrength: 0.14, bloomThreshold: 0.985 });
+const studio = createStudio({ watermark: 'sasuke.explores', bloomStrength: 0.14, bloomThreshold: 0.985 });
 const { scene, camera } = studio;
 const lightRig = createLightingRig(scene);
 

@@ -1,6 +1,6 @@
 ---
 name: viral-shorts
-description: Makes one finished, publish-ready 60-second animated YouTube Short / Instagram Reel for the sasuke.explore channel: picks a fresh viral title, writes a hook-first story script, voices it, codes the 3D stick-figure scene, checks every frame once, and writes the SEO upload pack. Use this skill whenever the task is to make, script, animate, render, QA or package a Short, Reel or daily video for the channel, run the daily video job, or plan the weekly growth review, even if the request only says "make today's video" or "run phase make/qa".
+description: Makes one finished, publish-ready 60-second animated YouTube Short / Instagram Reel for the sasuke.explores channel: picks a fresh viral title, writes a hook-first story script, voices it, codes the 3D stick-figure scene, checks every frame once, and writes the SEO upload pack. Use this skill whenever the task is to make, script, animate, render, QA or package a Short, Reel or daily video for the channel, run the daily video job, or plan the weekly growth review, even if the request only says "make today's video" or "run phase make/qa".
 ---
 
 # viral-shorts

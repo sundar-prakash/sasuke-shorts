@@ -536,7 +536,7 @@ export function createRicksStudio(opts = {}) {
     ctx2d.textAlign = 'center';
     ctx2d.textBaseline = 'middle';
     ctx2d.fillStyle = 'rgba(255, 255, 255, 0.11)';
-    ctx2d.fillText(opts.watermark ?? 'sasuke.explore', W * 0.5, H * 0.5);
+    ctx2d.fillText(opts.watermark ?? 'sasuke.explores', W * 0.5, H * 0.5);
     ctx2d.restore();
 
     if (options.thumbSpec) {

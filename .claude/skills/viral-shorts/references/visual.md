@@ -18,7 +18,7 @@ import { THREE, W, H, TextureFactory, makeCanvasTex, createStudio, createLightin
 const VOICE_SEGMENTS = await (await fetch('/voice_timings.json')).json();   // never paste these in
 const CAPTIONS = await (await fetch('/captions.json')).json();
 const DUR = (await (await fetch('/audio.json')).json()).duration;
-const studio = createStudio({ watermark: 'sasuke.explore' });
+const studio = createStudio({ watermark: 'sasuke.explores' });
 const { scene, camera } = studio;            // NEVER create another camera
 const lightRig = createLightingRig(scene);
 // 1) build ALL sets once, each in its own THREE.Group (sets.street, sets.office, …); toggle .visible per shot
