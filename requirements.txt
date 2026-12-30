@@ -1,8 +1,18 @@
-# torch is installed first from the CPU-only index (see .github/workflows/daily.yml); it is ~200 MB instead of ~3 GB
+# Exact versions that are known to work (copied from the working local setup).
+# torch is installed first from the CPU-only index (see .github/actions/setup): ~200 MB instead of ~3 GB.
+# misaki is installed WITHOUT the [en] extra: that extra pulls spacy-curated-transformers, which breaks on new torch.
 kokoro==0.9.4
-misaki[en]==0.9.4
-soundfile>=0.12
-numpy>=1.26
-google-api-python-client>=2.100
-google-auth-oauthlib>=1.2
-requests>=2.31
+misaki==0.9.4
+spacy==3.8.21
+thinc==10.0.0
+blis==1.3.4
+num2words==0.5.14
+phonemizer-fork==3.3.2
+espeakng-loader==0.2.4
+huggingface_hub==2.8.0
+numpy==2.5.5
+soundfile==0.14.0
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+google-api-python-client==2.204.1
+google-auth-oauthlib==1.6.0
+requests==2.34.2

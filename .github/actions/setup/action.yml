@@ -17,16 +17,16 @@ runs:
       uses: actions/cache/restore@v4
       with:
         path: .venv
-        key: venv-${{ runner.os }}-py312-${{ hashFiles('requirements.txt') }}-v1
+        key: venv-${{ runner.os }}-py312-${{ hashFiles('requirements.txt', '.github/actions/setup/action.yml') }}-v2
     - name: Build Python environment (first run only)
       if: steps.venv.outputs.cache-hit != 'true'
       shell: bash
       run: |
         python -m venv .venv
         .venv/bin/pip install -q --upgrade pip
-        .venv/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+        .venv/bin/pip install -q torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
         .venv/bin/pip install -q -r requirements.txt
-        .venv/bin/python -m spacy download en_core_web_sm > /dev/null || true
+        .venv/bin/python -c "import spacy; spacy.load('en_core_web_sm'); import kokoro; print('voice stack ok')"
     - name: Save Python environment
       if: steps.venv.outputs.cache-hit != 'true'
       uses: actions/cache/save@v4
