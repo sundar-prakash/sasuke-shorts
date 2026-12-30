@@ -35,7 +35,13 @@ jobs:
 
       - name: Today's run folder
         id: day
+        env:
+          HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
         run: |
+          if [ "$HAS_CLAUDE" != "true" ]; then
+            echo "::warning::Add the CLAUDE_CODE_OAUTH_TOKEN secret first (see README). Skipping today."
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           D=$(TZ=Asia/Kolkata date +%F)
           echo "DATE=$D" >> "$GITHUB_ENV"
           echo "DAY=runs/$D" >> "$GITHUB_ENV"
