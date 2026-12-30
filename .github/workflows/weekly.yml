@@ -1,0 +1,57 @@
+# Weekly growth review: stats -> what worked / what failed / trends -> next week's strategy. ~5-10 runner minutes.
+name: Weekly Review
+
+on:
+  schedule:
+    - cron: "37 4 * * 0"         # Sunday 04:37 UTC = 10:07 IST
+  workflow_dispatch:
+
+concurrency:
+  group: daily-short             # never runs at the same time as the daily job
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-publish.txt
+
+      - name: Collect stats
+        continue-on-error: true
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: |
+          pip install -q -r requirements-publish.txt
+          python .claude/skills/viral-shorts/scripts/publish.py stats
+
+      - name: Claude writes the report and next week's strategy
+        timeout-minutes: 15
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          npm install -g @anthropic-ai/claude-code > /dev/null
+          WEEK=$(date +%G-W%V)
+          claude -p "Use the viral-shorts skill. Run phase weekly for ISO week $WEEK (today is $(date +%F)). This run is unattended: never ask questions, decide and finish." \
+            --model sonnet --effort medium --dangerously-skip-permissions --output-format text | tail -30
+
+      - name: Save report and strategy
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add channel
+          git diff --cached --quiet || git commit -q -m "Weekly review $(date +%G-W%V)"
+          git pull -q --rebase && git push -q

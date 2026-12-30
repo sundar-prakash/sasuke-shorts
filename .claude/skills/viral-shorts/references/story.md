@@ -1,0 +1,60 @@
+# Story: writing the script
+
+Each video is a **55–65 second vertical animated story** with a **real-world mind-flip** at the end: flat 2D stick-people in a dense, sunny, toy-like 3D world, narrated by a calm, clever storyteller. The best videos in this format run 60 s, have 200–220 spoken words (about 3.5 words a second, brisk, with tiny pauses), cut every ~2 s, and never swear.
+
+## Step 0: the one-idea test (write these three lines before the script)
+- **Hook claim**: the weird consequence, ≤ 15 words, concrete everyday nouns. The topic's famous character or show belongs here ("If Iron Man secretly survived…").
+- **One-line why**: the whole mechanism in ONE sentence a 10-year-old gets ("Every safety feature makes you feel safer, so you drive a little worse.").
+- **Loop-closer**: the last sentence, which answers the hook with the hook's key noun ("…the only way to find home is by lining up the real stars.").
+
+If the why needs two sentences or a technical word, the angle is too complicated: pick a simpler angle of the same topic. Everything in the script serves this one idea; cut anything that doesn't.
+
+## How great Shorts hold attention (use these moves)
+1. **Sentence 1 opens a question** ("how can a flush stop you getting home?") that stays unanswered until ~33 s.
+2. **Sentence 2 starts "You see,"** and gives ONE setup fact: who is in charge and the one rule.
+3. **A relatable character says what the viewer is thinking** ("It's a toilet. What's it going to do?"). The viewer takes his side, then gets proven wrong with him.
+4. **Every sentence is caused by the one before.** Start sentences with So / And / Then / But / Well / That night / The next morning. Never list facts.
+5. **Show the strange consequence BEFORE explaining it** (new stars appear; the radio crackles: "Who flushed?").
+6. **At the turn, the narrator asks the viewer's question out loud** ("But how do you get lost from one flush?"), then explains.
+7. **The explanation is ONE chain of 3–4 physical steps with ONE everyday comparison** ("like a tiny, tiny rocket"). Each step is something you can see.
+8. **The last sentence closes the loop** on the hook's key noun. No cliff-hanger fragments.
+
+## The 7 beats
+| # | Beat | Time | What happens | Example (spaceship toilet) |
+| :- | :- | :- | :- | :- |
+| 1 | Hook claim | 0–3 s | The weird consequence | "If you flush the toilet on a spaceship, you'll never make it back to Earth." |
+| 2 | "You see," + the rule | 3–9 s | One setup fact: who is in charge and the rule | Mission Control tells astronauts exactly when they may flush. |
+| 3 | The doubter | 9–17 s | A relatable character thinks the rule is dumb (one short line in his own voice) | "It's a toilet. What's it going to do?" |
+| 4 | The act | 17–25 s | Mood shift (night, quiet). The irreversible action, shown close | While everyone sleeps, he floats to the back and flushes. |
+| 5 | Strange consequence | 25–33 s | Visible, funny fallout BEFORE any explanation; one reaction line | Hundreds of new stars. Radio: "You're drifting off course. Who flushed?" |
+| 6 | "But how…?" + the why | 33–55 s | The viewer's question, then the why as 3–4 visible steps with one comparison | The hose sprays into space, kicks the ship like a tiny rocket, the spray freezes into crystals that glitter like stars. |
+| 7 | Loop-closer | 55–61 s | The last sentence answers the hook (then the ending mode) | "…the only way to find home is by lining up the real stars." |
+
+"What if" stories about famous characters use the same beats: the hook states the twist, beat 2 sets the world and its rule, the doubter or villain acts, the consequence lands, then "But how…?" explains the twist in one chain and the last line closes the loop.
+
+## Clarity rules (the first-time viewer test)
+- A 12-year-old who has never seen the show must understand **every sentence on the first listen**. No lore, no jargon. If one technical term is unavoidable, say what it does in the same sentence (max 1 per video).
+- **The first 15 seconds deliver only three things**: the weird claim, the world and its rule, and the person about to break it.
+- **Max 2 characters besides the narrator**, named by role ("the new guy", "the master"). At most ONE proper name in the whole script; a famous character's name is that one name, said once (ideally in the hook), then "he" or a role.
+- **Max 3 things the viewer must remember.** One new thing per sentence. 5–13 words per sentence. At most 1 number in the whole script.
+- **One comparison family only.** Never mix metaphors (trucks + keys + pipes = lost viewer).
+- **The why (beat 6) is at most 5 sentences** and must be a true, specific fact or mechanism (for fiction: a twist that follows the story's own rule).
+- Third-person storyteller, present or simple past tense. 1–3 character lines in the whole video, each 2–6 words, in a different voice.
+
+### A rejected script, and why
+"Why Demon Slayer Breathing Makes You Pass Out" lost viewers within 15 s: the hook needed anime knowledge, beat 2 packed three facts and lore, there were four names to track, the why mixed three metaphors and four facts, and it ended on a fragment. The same topic done right (one idea: *breathing too fast throws away the gas your brain needs to stay open*): "If you breathe super fast to get stronger, you'll pass out. You see, at this fighting school, the master has one rule: breathe slow. But the new kid thinks that's dumb. 'More air, more power!' So that night, he sneaks out and breathes as fast as he can. Ten seconds later, his hands tingle. The yard spins. And he faints, face-first, into the grass. But how do you faint from too much air? Well, your blood is already full of oxygen, so extra breaths add nothing. They only throw away a gas your brain needs to keep its blood pipes open. Without it, those pipes squeeze shut. So the boy who grabbed the most air ends up with the least."
+
+## Writing rules
+- **170–200 spoken words, 55–65 s.** Leave a 300–500 ms pause after the hook and a 600–800 ms pause before "But how…?".
+- Banned clichés: WWII bomber bullet holes, tuned mass dampers, airplane window holes, "what if the internet died", helicopter live-wire workers.
+- Parodies of anime, games or movies use only the **famous premise anyone gets in one sentence**; generic look-alike characters named by role in the visuals.
+- Every ending is a complete sentence. Ending mode: `clean_payoff` unless the strategy asks otherwise (see hooks-and-titles.md).
+
+## Output files
+1. `prompt.md`: the director blueprint (format in direction.md).
+2. `script.md`: Step 0's three lines, then the beats with the exact spoken text.
+3. `segments.json`: `[{"speaker":"narrator"|"<role>","voice":"narrator"|"male2"|"male3"|"female1"|"female2","text":"…","pause_ms":200}]`.
+   One segment per sentence. Character lines get their own segment and voice. `pause_ms` is 80–250 normally, 300–500 after the hook and 600–800 on the line before "But how…?".
+   Write words the way they are said ("ten" not "10", "Doctor" not "Dr."); the voice engine reads text literally.
+4. `sfx.json`: `[{"t":seconds,"type":"pop|ping|slap|skitter|electric|buzz|boom|pin|whoosh|silence","gain":0.04-0.15,"duration":s}]`.
+   **The voice is the star; sound effects are seasoning.** 6–10 cues for the whole video, only on story moments (the act, the strange consequence, a comic reaction, the reveal). No sound on ordinary cuts, `whoosh` max 2, no cue during the hook line, cues at least 2 s apart. Add one `silence` (0.6–0.8 s) in the pause before "But how…?". You do not know exact timings until the voice runs, so estimate from ~3.4 words a second; the mixer thins and ducks cues automatically, and you can fine-tune `t` against `voice_timings.json` afterwards (re-run voice only if you changed sfx.json and the duration is fine; it is cheap).

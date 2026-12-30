@@ -1,0 +1,43 @@
+# Checks the cloud studio WITHOUT Claude or any keys: voices and renders the bundled example scene.
+# Run it once after setup (Actions tab -> Self-test -> Run workflow). ~20-30 runner minutes the first time.
+name: Self-test
+
+on:
+  workflow_dispatch:
+    inputs:
+      render:
+        description: "Also render the full video (measures render time)"
+        type: boolean
+        default: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      S: .claude/skills/viral-shorts/scripts
+      DAY: runs/selftest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Voice
+        run: |
+          mkdir -p $DAY && cp .github/selftest/*.json $DAY/
+          cp .claude/skills/viral-shorts/references/example_scene.html $DAY/scene.html
+          time python $S/studio.py voice $DAY
+      - name: Check + contact sheets
+        run: |
+          time python $S/studio.py check $DAY
+          time python $S/studio.py sheets $DAY | cut -c1-300
+      - name: Render
+        if: github.event.inputs.render == 'true'
+        run: time python $S/studio.py render $DAY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest
+          path: |
+            runs/selftest/qa/sheet_0*.jpg
+            runs/selftest/video.mp4
+          retention-days: 1
+          if-no-files-found: ignore

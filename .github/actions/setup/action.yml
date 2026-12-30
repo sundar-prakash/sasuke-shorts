@@ -1,0 +1,61 @@
+name: Studio setup
+description: ffmpeg, espeak-ng, fonts, cached Python env with Kokoro TTS, cached voice model
+runs:
+  using: composite
+  steps:
+    - name: System packages
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends ffmpeg espeak-ng > /dev/null
+        sudo apt-get install -y -qq --no-install-recommends fonts-montserrat fonts-inter > /dev/null 2>&1 || echo "caption fonts unavailable, using fallbacks"
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Restore Python environment
+      id: venv
+      uses: actions/cache/restore@v4
+      with:
+        path: .venv
+        key: venv-${{ runner.os }}-py312-${{ hashFiles('requirements.txt') }}-v1
+    - name: Build Python environment (first run only)
+      if: steps.venv.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        python -m venv .venv
+        .venv/bin/pip install -q --upgrade pip
+        .venv/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+        .venv/bin/pip install -q -r requirements.txt
+        .venv/bin/python -m spacy download en_core_web_sm > /dev/null || true
+    - name: Save Python environment
+      if: steps.venv.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: .venv
+        key: ${{ steps.venv.outputs.cache-primary-key }}
+    - name: Restore voice model
+      id: hf
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.cache/huggingface
+        key: kokoro-82m-v1
+    - name: Download voice model (first run only)
+      if: steps.hf.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        .venv/bin/python - <<'PY'
+        import json
+        from huggingface_hub import hf_hub_download
+        cfg = json.load(open("channel/channel.json"))
+        for f in ["config.json", "kokoro-v1_0.pth"] + [f"voices/{v}.pt" for v in cfg["voices"].values()]:
+            hf_hub_download("hexgrad/Kokoro-82M", f)
+        PY
+    - name: Save voice model
+      if: steps.hf.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.cache/huggingface
+        key: kokoro-82m-v1
+    - name: Put the Python environment on PATH
+      shell: bash
+      run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"

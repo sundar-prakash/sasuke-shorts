@@ -1,0 +1,44 @@
+---
+name: viral-shorts
+description: Makes one finished, publish-ready 60-second animated YouTube Short / Instagram Reel for the sasuke.explore channel: picks a fresh viral title, writes a hook-first story script, voices it, codes the 3D stick-figure scene, checks every frame once, and writes the SEO upload pack. Use this skill whenever the task is to make, script, animate, render, QA or package a Short, Reel or daily video for the channel, run the daily video job, or plan the weekly growth review, even if the request only says "make today's video" or "run phase make/qa".
+---
+
+# viral-shorts
+
+One run = one video in a run folder `DAY` (for example `runs/2027-01-02`). Runs are **unattended**: nobody will answer questions or approve anything. Make every decision yourself, never stop to ask, and finish the phase you were given.
+
+The job is followed by humans in a hurry: a viewer decides in 1–2 seconds whether to keep watching. Every choice below serves three things, in this order: **a hook that stops the scroll, a story a 12-year-old follows on the first listen, and frames that look expensive.**
+
+Tools live in `.claude/skills/viral-shorts/scripts/` (call it `$S`). Run them with `python $S/studio.py <cmd> DAY` and always pass a Bash timeout of 600000 ms (voice and sheets can take a few minutes on a CI runner). Every tool prints one JSON line: read it.
+
+Channel state lives in `channel/`: `channel.json` (voices, audience, niche), `strategy.json` (this week's plan from the weekly review), `history.json` (every past video; never repeat a topic).
+
+## Phase `make` (story → voice → scene)
+
+1. **Pick the title.** If the prompt gives a title, use it as is. Otherwise read `channel/strategy.json` and the last 30 entries of `channel/history.json`, then follow `references/hooks-and-titles.md`. Prefer the strategy's `title_ideas` that are not in history.
+2. **Write the story** following `references/story.md` (read it fully). Write `DAY/prompt.md` (header + shot table, format in `references/direction.md`), `DAY/script.md`, `DAY/segments.json`, `DAY/sfx.json`. Add a `**Category:**` line to the prompt.md header.
+3. **Voice it:** `python $S/studio.py voice DAY`. If `duration_ok` is false, shorten or lengthen the script once (cut or add whole sentences in the explanation beat) and run it again. After that the script is **locked**: do not rewrite it again.
+4. **Code the scene** following `references/visual.md` (read it fully). Then study `references/example_scene.html`, a complete scene that rendered well: read lines 1–520 (helpers, characters with costume add-ons, the first set) and lines 1190–1420 (the shot list, director and update loop with poses, expressions and set switching), and grep it for anything else you need. Write `DAY/scene.html` in one go.
+5. **Run `python $S/studio.py check DAY`** and fix every error it reports until it prints `"ok": true`. This is compiling, not QA: no screenshots and no rounds of polish.
+6. Before you finish, read the **preflight checklist** in `references/visual.md` against your own code (not against renders) and fix anything that fails. Doing it right here is what makes QA a formality.
+
+## Phase `qa` (one honest look, one fix, done)
+
+Follow `references/qa.md` exactly. In short:
+1. `python $S/studio.py sheets DAY`: about 20 contact sheets at 3 frames per second, each tile labelled with its second.
+2. Look at every sheet once. Write `DAY/qa_report.md` with each problem, the second(s) where it appears and the fix.
+3. If there are high or medium problems, fix them in `scene.html` in one pass, run `check`, then `sheets DAY --times <flagged seconds>` and look once more. Never start a third round: anything left goes in the report as "known".
+4. Write `DAY/upload_pack.json` following `references/seo.md`.
+
+The workflow renders, publishes and logs the video after this phase. Do not render the full video yourself.
+
+## Phase `weekly` (growth review)
+
+Follow `references/growth.md`: read `channel/stats.json`, `channel/history.json` and `channel/log/`, research what is trending, and then write `channel/reports/<YYYY>-W<ww>.md` and a new `channel/strategy.json`.
+
+## Rules that always apply
+
+- **Original work only.** Stick-figure versions of famous characters are fine (a look-alike in the right colours, named by role in the visuals). Never use official art, logos, footage, music or exact designs.
+- **No profanity, gore or slurs.** Do not spoil a new movie's ending in the title or the first 3 seconds.
+- **Use tokens sparingly.** Read a reference once, write each file once, and edit with targeted replacements rather than rewriting whole files. Never paste voice timings or captions into scene.html: it loads them with `fetch` (see visual.md).
+- If a tool fails for a reason outside your control (no network, Chrome crash), retry once, then write what happened to `DAY/errors.md` and finish the phase.

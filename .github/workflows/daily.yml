@@ -1,0 +1,131 @@
+# Makes, checks, renders and publishes one Short every day. Budget: ~45-60 runner minutes per run.
+name: Daily Short
+
+on:
+  schedule:
+    - cron: "17 12 * * *"        # 12:17 UTC = 17:47 IST; the video goes live around 18:45 IST
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Title to make (leave blank and Claude picks one from the strategy)"
+        required: false
+        default: ""
+      publish:
+        description: "Publish to YouTube and Instagram"
+        type: boolean
+        default: true
+
+concurrency:
+  group: daily-short
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    env:
+      S: .claude/skills/viral-shorts/scripts
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Today's run folder
+        id: day
+        run: |
+          D=$(TZ=Asia/Kolkata date +%F)
+          echo "DATE=$D" >> "$GITHUB_ENV"
+          echo "DAY=runs/$D" >> "$GITHUB_ENV"
+          mkdir -p "runs/$D"
+          # a scheduled run never makes a second video on the same day
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -f "channel/log/$D/upload_pack.json" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Studio setup (cached after the first run)
+        if: steps.day.outputs.skip != 'true'
+        uses: ./.github/actions/setup
+
+      - name: Install Claude Code
+        if: steps.day.outputs.skip != 'true'
+        run: |
+          npm install -g @anthropic-ai/claude-code > /dev/null
+
+      # ── Claude, phase 1: title, story, voice, scene (Opus: this is where quality is decided) ──
+      - name: Claude makes the video (story, voice, scene)
+        if: steps.day.outputs.skip != 'true'
+        timeout-minutes: 45
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          TITLE: ${{ github.event.inputs.title }}
+        run: |
+          P="Use the viral-shorts skill. Run phase make for DAY=$DAY (today is $DATE). "
+          if [ -n "$TITLE" ]; then P="$P Title: $TITLE"; else P="$P Pick the title yourself from channel/strategy.json and channel/history.json."; fi
+          P="$P This run is unattended: never ask questions, decide and finish."
+          claude -p "$P" --model opus --fallback-model sonnet --effort high --dangerously-skip-permissions --output-format text 2>&1 | tee "$DAY/claude_make.log" | tail -40
+          test -f "$DAY/scene.html" && test -f "$DAY/audio.json"
+          python $S/studio.py check "$DAY"
+          cp "$DAY/scene.html" "$DAY/scene.make.html"
+
+      # ── Claude, phase 2: frame QA + one fix + SEO pack (Sonnet: cheaper, good eyes) ──
+      - name: Claude checks every frame and writes the upload pack
+        if: steps.day.outputs.skip != 'true'
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          claude -p "Use the viral-shorts skill. Run phase qa for DAY=$DAY. This run is unattended: never ask questions, decide and finish." \
+            --model sonnet --effort medium --dangerously-skip-permissions --output-format text 2>&1 | tee "$DAY/claude_qa.log" | tail -30
+
+      - name: Render the video
+        if: steps.day.outputs.skip != 'true'
+        timeout-minutes: 30
+        run: |
+          # if the QA fix broke the scene, ship the version that passed after phase 1
+          python $S/studio.py check "$DAY" > /dev/null || cp "$DAY/scene.make.html" "$DAY/scene.html"
+          python $S/studio.py render "$DAY"
+          python $S/studio.py finish "$DAY"
+
+      - name: Keep the video for 3 days (download it from this run's page)
+        if: steps.day.outputs.skip != 'true' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-${{ env.DATE }}
+          path: |
+            ${{ env.DAY }}/video.mp4
+            ${{ env.DAY }}/thumbnail.jpg
+            ${{ env.DAY }}/upload_pack.json
+            ${{ env.DAY }}/qa_report.md
+            ${{ env.DAY }}/scene.html
+            ${{ env.DAY }}/*.log
+          retention-days: 3
+          if-no-files-found: ignore
+
+      # ── Publishing: the only step that sees the YouTube / Instagram keys ──
+      - name: Publish to YouTube
+        if: steps.day.outputs.skip != 'true' && (github.event_name == 'schedule' || github.event.inputs.publish == 'true')
+        continue-on-error: true
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python $S/publish.py youtube "$DAY"
+
+      - name: Publish to Instagram
+        if: steps.day.outputs.skip != 'true' && (github.event_name == 'schedule' || github.event.inputs.publish == 'true')
+        continue-on-error: true
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: python $S/publish.py instagram "$DAY"
+
+      - name: Save channel history
+        if: steps.day.outputs.skip != 'true' && always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add channel
+          git diff --cached --quiet || git commit -q -m "Daily short $DATE"
+          git pull -q --rebase && git push -q

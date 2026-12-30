@@ -1,0 +1,72 @@
+{
+ "week": "2026-W53",
+ "do": [
+  "Post 1 Short daily at a fixed time on both YouTube Shorts and Instagram Reels",
+  "State the what-if claim on screen and in voice within the first 2 seconds",
+  "Keep one idea per script, 170-200 words, about 60 seconds, with a line at the end that loops back to the hook",
+  "Max 2 characters named by role, no lore; first 15s = claim, world rule, who breaks it",
+  "Show the trending character's look (Doom mask, Gojo blindfold) in the first second",
+  "At least 3 of 7 videos ride a trend this week (Avengers Doomsday, X-Men meme, GTA 6, Hollow Purple pets)",
+  "Keep the voice loudest: 6-12 SFX max, a cut every ~2s, camera always moving, 1-2 word captions",
+  "Use original voiceover audio on Reels"
+ ],
+ "avoid": [
+  "Skipping upload days",
+  "Spoilers of the Avengers Doomsday ending in titles or the first 3 seconds",
+  "Show lore, multiple names or mixed metaphors",
+  "SFX or whooshes louder than the narration",
+  "Fading memes like the Doomsday interview meme",
+  "Repeating past topics: cockroach, Demon Slayer breathing, Iron Man surviving Endgame, never sleeping"
+ ],
+ "hook_patterns": [
+  "What if [villain/hero] ran [everyday place]?",
+  "[Anime attack] vs [bored everyday thing] - and the everyday thing wins",
+  "What if real life had [video game] physics?",
+  "To me, my [relatable squad] (meme fill-in)",
+  "Why does [holiday thing] actually [weird fact]?"
+ ],
+ "topic_themes": [
+  "Avengers Doomsday / Doctor Doom / Battleworld (spoiler-free what-ifs)",
+  "GTA 6 chaos and game-physics science",
+  "Jujutsu Kaisen Hollow Purple pet meme",
+  "Winter 2027 anime launches: Mashle S3, Sakamoto Days S2, One Punch Man",
+  "New Year science: fireworks, ball drop, resolutions"
+ ],
+ "title_ideas": [
+  {
+   "title": "What If Doctor Doom Ran Your School?",
+   "angle": "Doom's iron rule applied to homework, lunch and detention; spoiler-free ride on the Doomsday hype",
+   "category": "series_parody"
+  },
+  {
+   "title": "What If You Woke Up in Battleworld?",
+   "angle": "A normal kid has to survive one day in a patchwork world ruled by one guy; vague, no ending spoilers",
+   "category": "fictional_story"
+  },
+  {
+   "title": "Gojo Used Hollow Purple on a Cat. The Cat Won.",
+   "angle": "Stick-figure Gojo does a dramatic speech and attack, the cat yawns; rides the Hollow Purple pets meme",
+   "category": "anime_parody"
+  },
+  {
+   "title": "What If Real Life Had GTA 6 Physics?",
+   "angle": "Car flips, fall damage and instant healing vs real physics: why you would not survive",
+   "category": "how_it_works"
+  },
+  {
+   "title": "To Me, My Group Project Team",
+   "angle": "X-Men rally line, but the squad is the friend who does nothing, the one who vanishes and the one who panics",
+   "category": "comedy_skit"
+  },
+  {
+   "title": "Why Fireworks Have Different Colors",
+   "angle": "Each color comes from a different metal burning; New Year's Eve timing",
+   "category": "explanation"
+  },
+  {
+   "title": "What If Muscles Really Beat Magic?",
+   "angle": "Mashle S3 premise tested with real strength science: how strong you'd need to be to punch a spell",
+   "category": "how_it_works"
+  }
+ ]
+}

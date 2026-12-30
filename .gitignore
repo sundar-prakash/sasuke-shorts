@@ -1,0 +1,10 @@
+runs/
+.venv/
+__pycache__/
+*.pyc
+*.mp4
+*.wav
+.DS_Store
+.env
+secrets/
+client_secret*.json

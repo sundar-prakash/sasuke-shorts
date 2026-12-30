@@ -1,0 +1,8 @@
+# torch is installed first from the CPU-only index (see .github/workflows/daily.yml); it is ~200 MB instead of ~3 GB
+kokoro==0.9.4
+misaki[en]==0.9.4
+soundfile>=0.12
+numpy>=1.26
+google-api-python-client>=2.100
+google-auth-oauthlib>=1.2
+requests>=2.31
