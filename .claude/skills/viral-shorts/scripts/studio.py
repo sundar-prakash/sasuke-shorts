@@ -648,6 +648,8 @@ def main():
     except SystemExit:
         raise
     except Exception as exc:
+        import traceback
+        traceback.print_exc(file=sys.stderr)          # full trace in the log; the JSON line stays short
         out({"ok": False, "error": f"{type(exc).__name__}: {exc}"[:800]}, 1)
 
 
