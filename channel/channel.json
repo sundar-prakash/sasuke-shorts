@@ -3,9 +3,18 @@
   "watermark": "sasuke.explores",
   "audience": "13-30 year-olds who love anime, superheroes, games and weird science",
   "niche": "animated what-if stories and fun science explainers (60 s stick-figure animation)",
-  "voices": {"narrator": "am_fenrir", "male2": "am_puck", "male3": "bm_george", "female1": "af_heart", "female2": "af_bella"},
+  "voices": {
+    "narrator": "am_fenrir",
+    "male2": "am_puck",
+    "male3": "bm_george",
+    "female1": "af_heart",
+    "female2": "af_bella"
+  },
   "tts_speed": 1.15,
-  "duration_range": [50, 70],
+  "duration_range": [
+    50,
+    70
+  ],
   "music_level": 0.6,
   "sfx_level": 0.55,
   "sfx_duck": 0.35,
@@ -14,5 +23,15 @@
   "render_quality": "cpu",
   "qa_fps": 3,
   "youtube_privacy": "public",
-  "default_hashtags": ["#shorts", "#animation", "#whatif", "#science", "#funfacts"]
+  "default_hashtags": [
+    "#shorts",
+    "#animation",
+    "#whatif",
+    "#science",
+    "#funfacts"
+  ],
+  "format_mix": {
+    "build_it": 4,
+    "other": 3
+  }
 }

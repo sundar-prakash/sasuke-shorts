@@ -24,9 +24,12 @@ Goal: more followers and subscribers on YouTube Shorts and Instagram Reels. Ever
   "avoid": ["concrete things to stop, including topics not to repeat"],
   "hook_patterns": ["5 fill-in-the-blank hook patterns that fit the winners"],
   "topic_themes": ["4-6 themes worth riding next week"],
-  "title_ideas": [{"title": "≤ 60 chars", "angle": "one line: the one idea + why it will hook", "category": "how_it_works|explanation|real_story|fictional_story|comedy_skit|anime_parody|series_parody"}]
+  "title_ideas": [{"title": "≤ 60 chars", "angle": "one line: the one idea + why it will hook", "category": "build_it|how_it_works|explanation|real_story|fictional_story|comedy_skit|anime_parody|series_parody"}]
 }
 ```
    Give 7–10 `title_ideas`, none already in history.json, at least 3 riding a current trend.
 
 Keep the whole review under ~15 minutes and a modest token budget: read only the files listed, and do not open videos or images.
+
+## Owner's format rule
+Keep `channel/channel.json` → `format_mix` (the owner's choice): every `strategy.json` must contain at least that many `build_it` title ideas per 7 (see build-it.md for good topics). Report how `build_it` videos perform against the others in the weekly report, but never drop the format on your own.

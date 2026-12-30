@@ -8,7 +8,8 @@
   "Show the trending character's look (Doom mask, Gojo blindfold) in the first second",
   "At least 3 of 7 videos ride a trend this week (Avengers Doomsday, X-Men meme, GTA 6, Hollow Purple pets)",
   "Keep the voice loudest: 6-12 SFX max, a cut every ~2s, camera always moving, 1-2 word captions",
-  "Use original voiceover audio on Reels"
+  "Use original voiceover audio on Reels",
+  "4 of every 7 videos are 'Let's build it' explainers (build-it.md): dumb start, 4-5 problem->fix steps, 'Congratulations, you built a proper ___'"
  ],
  "avoid": [
   "Skipping upload days",
@@ -33,6 +34,26 @@
   "New Year science: fireworks, ball drop, resolutions"
  ],
  "title_ideas": [
+  {
+   "title": "How to Build a Petrol Bunk (Starting From a Hole)",
+   "angle": "Dig a hole, pour petrol; each problem (soaks in, fumes, can't reach, how much, fire) adds the real part: tank, vent, pump, meter, canopy",
+   "category": "build_it"
+  },
+  {
+   "title": "Let's Build an ATM From a Shoebox",
+   "angle": "A box of cash on the street; problems add the safe, the card reader, the PIN, the bank link and the camera",
+   "category": "build_it"
+  },
+  {
+   "title": "Build a Lift in 60 Seconds",
+   "angle": "A rope and a basket; problems add the motor, the counterweight, the doors, the brakes and the buttons",
+   "category": "build_it"
+  },
+  {
+   "title": "How to Build a Dam (Starting With a Rock)",
+   "angle": "One rock in a river; problems add the wall shape, the spillway, the gates and the power turbines",
+   "category": "build_it"
+  },
   {
    "title": "What If Doctor Doom Ran Your School?",
    "angle": "Doom's iron rule applied to homework, lunch and detention; spoiler-free ride on the Doomsday hype",
