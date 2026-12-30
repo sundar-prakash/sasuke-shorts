@@ -86,6 +86,10 @@ Presets: `day_city, office, night_street, car_day, car_night, spacecraft, missio
 ## 6. Captions, watermark, thumbnail
 The engine draws captions and the faint watermark. Set `thumbSpec.time` to the most dramatic, character-rich second; `headline` is the ThumbHook.
 
+## 6b. End card (every video)
+
+During the final outro segment ("Like, follow and subscribe…"), the main character turns to camera and waves or points at the viewer, and a bold end card fades in over the scene: **LIKE · FOLLOW · SUBSCRIBE** on one or two lines, with **@sasuke.explores** under it, centred, high contrast, inside the safe area (keep clear of the bottom 20% and the right edge where the apps put their buttons). Draw it on the 2D overlay the same way captions/titles are drawn in the example, timed from that segment's start in /voice_timings.json. Hold it to the last frame.
+
 ## 7. Performance and determinism (renders run on a CPU in the cloud)
 - Everything depends only on `t`: no `Math.random()` (seeded RNG at build time), no `Date.now()`, no `performance.now()`.
 - Never create geometries, materials, textures or vectors inside `onUpdate`; pre-allocate.
@@ -100,6 +104,7 @@ These are the mistakes that QA keeps finding. Fixing them in code is far cheaper
 4. Only the current set is visible; characters that are not in the current set are hidden (`root.visible = false`), so nobody floats in the wrong place.
 5. Characters stand on the floor (`y = 0` or the surface they are on), are not cut in half by the frame edges unless it is a close-up, and their faces are not in the caption band (62–78% of height).
 6. No character is seen from behind or edge-on (camera within ~35° of their front).
+7a. The end card and the wave appear during the outro segment and stay until the last frame.
 7. Costume/state toggles happen exactly when the story says (e.g. suit on after the line that says so); the two versions are never visible together.
 8. Lighting preset matches the time of day of the story beat; night shots still have warm practicals so faces are readable (no muddy black frames).
 9. 4–8 readable gags total, max one per frame, none repeating the narration; no floating text in mid-air.

@@ -33,11 +33,17 @@ Patterns that work for this channel (rotate them; do not use the same one twice 
 - A new shot about every 2 seconds; something changes on screen at least every second (a gesture, an expression, a prop moving).
 - A pattern interrupt around 25–33 s: the strange consequence happens on screen before it is explained.
 - The narrator asks the viewer's own question out loud just before the explanation ("But how do you get lost from one flush?").
-- End on the loop-closer line, no outro: the video should end while the viewer is still satisfied, so it loops.
+- End on the loop-closer line, then the short channel outro (below). Keep the outro under 3 s so the video still ends while the viewer is satisfied.
 
-## Follow and share triggers (pick at most one per video)
+## Channel outro (every video, the owner's rule)
 
-- `clean_payoff` (default): no CTA at all. The loop does the work.
+Every video ends with one spoken line right after the loop-closer, about 2–2.5 s, upbeat and quick:
+"Like, follow and subscribe for more!" (small natural variations are fine, e.g. "Like, follow and subscribe for a new what-if every day!"). Keep all three words: like, follow, subscribe.
+On screen at the same moment: the main character waves or points at the viewer, and a clear end card reads LIKE · FOLLOW · SUBSCRIBE with @sasuke.explores (see visual.md, end card).
+
+## Follow and share triggers (optional, at most one per video, before the outro)
+
+- `clean_payoff` (default): no extra CTA. The loop-closer and the outro do the work.
 - `open_question`: one short, specific question that people want to answer in comments ("Would you drive with the spike?").
 - `meaningful_cta`: a line earned by the story ("Send this to the friend who never sleeps.").
-Never say "like and subscribe".
+Do not add any other "like/subscribe" lines inside the story: the outro is the only one.

@@ -38,6 +38,7 @@ Follow `references/growth.md`: read `channel/stats.json`, `channel/history.json`
 
 ## Rules that always apply
 
+- **Every video ends with the channel outro**: the spoken line "Like, follow and subscribe for more!" right after the loop-closer, with the character waving and the LIKE · FOLLOW · SUBSCRIBE @sasuke.explores end card (hooks-and-titles.md and visual.md 6b).
 - **Original work only.** Stick-figure versions of famous characters are fine (a look-alike in the right colours, named by role in the visuals). Never use official art, logos, footage, music or exact designs.
 - **No profanity, gore or slurs.** Do not spoil a new movie's ending in the title or the first 3 seconds.
 - **Use tokens sparingly.** Read a reference once, write each file once, and edit with targeted replacements rather than rewriting whole files. Never paste voice timings or captions into scene.html: it loads them with `fetch` (see visual.md).

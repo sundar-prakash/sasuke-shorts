@@ -17,7 +17,7 @@ If the why needs two sentences or a technical word, the angle is too complicated
 5. **Show the strange consequence BEFORE explaining it** (new stars appear; the radio crackles: "Who flushed?").
 6. **At the turn, the narrator asks the viewer's question out loud** ("But how do you get lost from one flush?"), then explains.
 7. **The explanation is ONE chain of 3–4 physical steps with ONE everyday comparison** ("like a tiny, tiny rocket"). Each step is something you can see.
-8. **The last sentence closes the loop** on the hook's key noun. No cliff-hanger fragments.
+8. **The last story sentence closes the loop** on the hook's key noun. No cliff-hanger fragments. Then add the outro line as its own final segment: "Like, follow and subscribe for more!" (see hooks-and-titles.md, Channel outro).
 
 ## The 7 beats
 | # | Beat | Time | What happens | Example (spaceship toilet) |
@@ -28,7 +28,7 @@ If the why needs two sentences or a technical word, the angle is too complicated
 | 4 | The act | 17–25 s | Mood shift (night, quiet). The irreversible action, shown close | While everyone sleeps, he floats to the back and flushes. |
 | 5 | Strange consequence | 25–33 s | Visible, funny fallout BEFORE any explanation; one reaction line | Hundreds of new stars. Radio: "You're drifting off course. Who flushed?" |
 | 6 | "But how…?" + the why | 33–55 s | The viewer's question, then the why as 3–4 visible steps with one comparison | The hose sprays into space, kicks the ship like a tiny rocket, the spray freezes into crystals that glitter like stars. |
-| 7 | Loop-closer | 55–61 s | The last sentence answers the hook (then the ending mode) | "…the only way to find home is by lining up the real stars." |
+| 7 | Loop-closer + outro | 55–63 s | The last sentence answers the hook, then the outro line "Like, follow and subscribe for more!" (~2 s) | "…the only way to find home is by lining up the real stars." |
 
 "What if" stories about famous characters use the same beats: the hook states the twist, beat 2 sets the world and its rule, the doubter or villain acts, the consequence lands, then "But how…?" explains the twist in one chain and the last line closes the loop.
 
