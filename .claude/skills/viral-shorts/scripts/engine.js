@@ -3,6 +3,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass };
 
@@ -445,6 +448,59 @@ export function createRicksStudio(opts = {}) {
   });
   const composer = new EffectComposer(renderer, msaaTarget);
   composer.addPass(new RenderPass(scene, camera));
+  // Ambient occlusion: soft contact darkening in corners, under props and where objects meet the ground.
+  // It is what makes the toy world read as solid 3D. ?ao=0 turns it off.
+  const QAO = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('ao') : null;
+  let ao = null;
+  if (QAO !== '0' && (opts.ao ?? true)) {
+    ao = new GTAOPass(scene, camera, RW, RH);
+    ao.output = GTAOPass.OUTPUT.Default;
+    ao.blendIntensity = opts.aoIntensity ?? 0.7;
+    ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: QLITE ? 8 : 16, distanceFallOff: 1.0 });
+    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: QLITE ? 8 : 16 });
+    // Cut-out characters must block the AO pass with their real silhouette (not a rectangle, and not be skipped,
+    // or the shading of whatever is behind them shows through their bodies). Transparent decals and glass are skipped.
+    ao.overrideVisibility = function () {
+      const cache = this._visibilityCache;
+      this.scene.traverse((o) => {
+        cache.set(o, o.visible);
+        const m = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (o.isPoints || o.isLine || o.isSprite || o.userData.noAO || (m && m.transparent && !(m.alphaTest > 0))) o.visible = false;
+      });
+    };
+    const cutoutNormal = new Map();
+    ao.renderOverride = function (renderer, overrideMaterial, renderTarget, clearColor, clearAlpha) {
+      renderer.getClearColor(this.originalClearColor);
+      const oa = renderer.getClearAlpha(), oac = renderer.autoClear;
+      renderer.setRenderTarget(renderTarget); renderer.autoClear = false;
+      clearColor = overrideMaterial.clearColor || clearColor; clearAlpha = overrideMaterial.clearAlpha || clearAlpha;
+      if (clearColor !== undefined && clearColor !== null) { renderer.setClearColor(clearColor); renderer.setClearAlpha(clearAlpha || 0.0); renderer.clear(); }
+      const swapped = [];
+      this.scene.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const m = Array.isArray(o.material) ? o.material[0] : o.material;
+        let rep = overrideMaterial;
+        if (m.alphaTest > 0 && m.map) {
+          const key = overrideMaterial.uuid + m.uuid;
+          rep = cutoutNormal.get(key);
+          if (!rep) {
+            // flat cut-outs face the camera: write a camera-facing normal, and discard the see-through pixels
+            rep = new THREE.ShaderMaterial({
+              uniforms: { map: { value: m.map }, cut: { value: m.alphaTest } }, side: m.side,
+              vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+              fragmentShader: 'uniform sampler2D map; uniform float cut; varying vec2 vUv; void main(){ if (texture2D(map, vUv).a < cut) discard; gl_FragColor = vec4(0.5, 0.5, 1.0, 1.0); }',
+            });
+            cutoutNormal.set(key, rep);
+          }
+        }
+        swapped.push([o, o.material]); o.material = rep;
+      });
+      renderer.render(this.scene, this.camera);
+      for (const [o, m] of swapped) o.material = m;
+      renderer.autoClear = oac; renderer.setClearColor(this.originalClearColor); renderer.setClearAlpha(oa);
+    };
+    composer.addPass(ao);
+  }
   const bloom = new UnrealBloomPass(
     QLITE ? new THREE.Vector2(RW / 2, RH / 2) : new THREE.Vector2(W, H),
     opts.bloomStrength ?? 0.13,
@@ -640,7 +696,7 @@ export function createRicksStudio(opts = {}) {
     ctx.restore();
   }
 
-  return { renderer, scene, camera, composer, bloom, compCanvas, ctx2d, renderComposite, setTransitionFx };
+  return { renderer, scene, camera, composer, bloom, ao, compCanvas, ctx2d, renderComposite, setTransitionFx };
 }
 
 export function createLightingRig(scene) {
@@ -649,7 +705,8 @@ export function createLightingRig(scene) {
   const key = new THREE.DirectionalLight('#FFF3D6', 2.4);
   key.position.set(5.5, 9.0, 6.5);
   key.castShadow = true;
-  key.shadow.mapSize.set(QLITE ? 1024 : 2048, QLITE ? 1024 : 2048);
+  key.shadow.mapSize.set(QLITE ? 2048 : 4096, QLITE ? 2048 : 4096);
+  key.shadow.radius = 3;
   key.shadow.camera.left = -12;
   key.shadow.camera.right = 12;
   key.shadow.camera.top = 12;
@@ -707,7 +764,7 @@ export function createLightingRig(scene) {
 
   function setPreset(name) {
     const p = presets[name] || presets.day_city;
-    scene.background = skyTexture(p.bg);
+    if (!scene.userData.hdri) scene.background = skyTexture(p.bg);   // a real HDRI sky (useHDRI) is kept
     scene.fog = new THREE.FogExp2(p.fog, p.fogD);
     hemi.color.set(p.hemiSky);
     hemi.groundColor.set(p.hemiGnd);
@@ -2192,3 +2249,87 @@ export function runSceneHarness({ studio, scene, camera, captions = [], voiceSeg
 
 // Short alias used by the viral-shorts skill
 export { createRicksStudio as createStudio };
+
+
+// ---------------------------------------------------------------------------------------------
+// REAL-WORLD LOOK: CC0 asset pack served at /assets/ (see assets/manifest.json for every name).
+//   await useHDRI(studio, 'kloofendal_48d_partly_cloudy_puresky')  -> real sky light, reflections and background
+//   pbr('brown_mud_02', { repeat: [8, 8] })                        -> photo-scanned material (colour + bumps + shine)
+//   await loadModel('metal_jerrycan', { scale: 1 })                 -> detailed 3D prop (real-world metres), shadows on
+// Load everything with top-level await BEFORE runSceneHarness, so the first frame is complete.
+// ---------------------------------------------------------------------------------------------
+const _hdrCache = new Map();
+export async function useHDRI(studio, name, { background = true, intensity = 1.0, bgIntensity = 1.0, blur = 0.0, rotation = 0 } = {}) {
+  let tex = _hdrCache.get(name);
+  if (!tex) {
+    tex = await new RGBELoader().loadAsync(`/assets/hdri/${name}.hdr`);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    _hdrCache.set(name, tex);
+  }
+  const pm = new THREE.PMREMGenerator(studio.renderer);
+  const env = pm.fromEquirectangular(tex).texture; pm.dispose();
+  const sc = studio.scene;
+  sc.userData.hdri = name;
+  sc.environment = env;
+  sc.environmentIntensity = intensity;
+  if (rotation) { sc.environmentRotation.set(0, rotation, 0); sc.backgroundRotation.set(0, rotation, 0); }
+  if (background) { sc.background = tex; sc.backgroundIntensity = bgIntensity; sc.backgroundBlurriness = blur; }
+  // materials built with a low envMapIntensity (the old fake sky) now get real image-based light
+  sc.traverse((o) => { const m = o.material; if (m && m.isMeshStandardMaterial && m.envMapIntensity < 0.6) m.envMapIntensity = 0.8; });
+  return env;
+}
+
+const _texLoader = new THREE.TextureLoader();
+const _pending = [];
+/** await assetsReady() once after building the sets: every pbr() texture has finished loading. */
+export async function assetsReady() { await Promise.all(_pending); }
+const _pbrCache = new Map();
+export function pbr(name, { repeat = [1, 1], color = '#FFFFFF', roughness = 1.0, normalScale = 1.0, metalness = 0.0, aniso = 8 } = {}) {
+  const key = `${name}|${repeat}|${color}|${roughness}|${normalScale}|${metalness}`;
+  if (_pbrCache.has(key)) return _pbrCache.get(key);
+  const ld = (f, srgb) => {
+    let done; _pending.push(new Promise((r) => { done = r; }));
+    const t = _texLoader.load(`/assets/tex/${name}/${f}.jpg`, done, undefined, done);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); t.anisotropy = aniso;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const m = new THREE.MeshStandardMaterial({ map: ld('diff', true), normalMap: ld('nor'), roughnessMap: ld('rough'),
+    color, roughness, metalness, normalScale: new THREE.Vector2(normalScale, normalScale), envMapIntensity: 0.9 });
+  _pbrCache.set(key, m);
+  return m;
+}
+
+const _gltf = new GLTFLoader();
+const _modelCache = new Map();
+export async function loadModel(name, { scale = 1, cast = true, receive = true, tint = null } = {}) {
+  if (!_modelCache.has(name)) _modelCache.set(name, _gltf.loadAsync(`/assets/models/${name}/${name}.gltf`));
+  const g = (await _modelCache.get(name)).scene.clone(true);
+  g.scale.setScalar(scale);
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = cast; o.receiveShadow = receive;
+    if (o.material) { o.material.envMapIntensity = 0.9; if (tint) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(tint)); } }
+  });
+  // sit the model on y = 0 (some scans have their origin in the middle)
+  const box = new THREE.Box3().setFromObject(g);
+  if (isFinite(box.min.y)) g.position.y -= box.min.y;
+  const wrap = new THREE.Group(); wrap.add(g); wrap.userData.size = box.getSize(new THREE.Vector3());
+  return wrap;
+}
+
+// Soft contact shadow (fake ambient occlusion) on the ground under a prop or character: contactShadow(group, x, z, width, depth)
+let _contactMat = null;
+export function contactShadow(parent, x, z, sx, sz = sx, y = 0.012) {
+  if (!_contactMat) {
+    const t = makeCanvasTex(128, 128, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+      g.addColorStop(0, 'rgba(20,12,6,0.62)'); g.addColorStop(0.55, 'rgba(20,12,6,0.28)'); g.addColorStop(1, 'rgba(20,12,6,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+    _contactMat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false });
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), _contactMat);
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.scale.set(sx, sz, 1); m.renderOrder = 2; parent.add(m);
+  return m;
+}

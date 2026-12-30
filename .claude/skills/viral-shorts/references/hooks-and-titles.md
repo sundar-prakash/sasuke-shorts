@@ -37,8 +37,12 @@ Patterns that work for this channel (rotate them; do not use the same one twice 
 
 ## Channel outro (every video, the owner's rule)
 
-Every video ends with one spoken line right after the loop-closer, about 2–2.5 s, upbeat and quick:
-"Like, follow and subscribe for more!" (small natural variations are fine, e.g. "Like, follow and subscribe for a new what-if every day!"). Keep all three words: like, follow, subscribe.
+Every video ends right after the loop-closer with the outro, spoken slowly and clearly as **three separate segments** in segments.json (one fast sentence slurs into "likfollow"; the owner approved this version):
+```json
+{"speaker":"narrator","voice":"narrator","text":"Like,","pause_ms":160,"speed":0.95},
+{"speaker":"narrator","voice":"narrator","text":"follow,","pause_ms":160,"speed":0.95},
+{"speaker":"narrator","voice":"narrator","text":"and subscribe for more!","pause_ms":300,"speed":1.0}
+```
 On screen at the same moment: the main character waves or points at the viewer, and a clear end card reads LIKE · FOLLOW · SUBSCRIBE with @sasuke.explores (see visual.md, end card).
 
 ## Follow and share triggers (optional, at most one per video, before the outro)

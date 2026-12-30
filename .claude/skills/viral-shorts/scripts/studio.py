@@ -28,6 +28,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 HERE = Path(__file__).resolve().parent
+ASSETS = HERE.parent / "assets"   # CC0 HDRIs, PBR textures and models (see assets/README.md)
 ENGINE = HERE / "engine.js"
 SR = 24000                       # Kokoro's native rate; the final mix is written at 44.1 kHz by ffmpeg
 LEAD_IN = 0.15                   # silence before the first word so players never clip it
@@ -416,6 +417,11 @@ def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, i
                 self._send(200, page, "text/html; charset=utf-8")
             elif p in ("/engine.js", "/scripts/ricks_engine.js"):
                 self._send(200, eng, "application/javascript")
+            elif p.startswith("/assets/") and ".." not in p and (ASSETS / p[8:]).is_file():
+                f = ASSETS / p[8:]
+                ct = {".hdr": "application/octet-stream", ".jpg": "image/jpeg", ".png": "image/png", ".glb": "model/gltf-binary",
+                      ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".json": "application/json"}.get(f.suffix, "application/octet-stream")
+                self._send(200, f.read_bytes(), ct)
             elif re.fullmatch(r"/[\w.-]+\.json", p) and (day / p[1:]).exists():
                 self._send(200, (day / p[1:]).read_bytes(), "application/json")
             else:

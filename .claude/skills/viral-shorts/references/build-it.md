@@ -13,7 +13,7 @@ Use this file **instead of the 7 beats in story.md** when the category is `build
 | 1 | The dumb start (hook) | 0–4 s | "If you dig a hole and pour in petrol, you've built a petrol bunk." The simplest, funniest version, said as if it were true. The thing's name is in this sentence. |
 | 2–6 | Problem → fix → hidden detail, 4 or 5 times | 4–52 s | **Show the problem happening** (funny, visible), name it in one sentence starting "But…", give the fix starting "So…", then the **hidden detail**: how that part really works, or the unnoticed thing it explains. Obvious parts get one quick sentence; the hidden details get the time. |
 | 7 | The win + payoff | 52–58 s | "Congratulations, you've just built a proper petrol bunk." The camera pulls back over the finished thing. Then one payoff line that sends the viewer back into real life with the best reveal: "Next time the nozzle clicks, you'll know why." |
-| 8 | Outro | 58–61 s | "Like, follow and subscribe for more!" (hooks-and-titles.md, Channel outro). |
+| 8 | Outro | 58–61 s | "Like, … follow, … and subscribe for more!" as three segments (hooks-and-titles.md, Channel outro). |
 
 ### Example (petrol bunk, about 200 words)
 1. "If you dig a hole and pour in petrol, you've built a petrol bunk."
@@ -23,7 +23,7 @@ Use this file **instead of the 7 beats in story.md** when the category is `build
 5. "But how do you stop the car from overflowing? Ever noticed the nozzle stops by itself? Near its tip is a tiny hole that sips air, like a straw. When petrol covers the hole, the air stops, and a little valve snaps shut. Click."
 6. "But some drivers zoom off with the nozzle still in! So the hose has a weak spot that pops apart, and both ends seal shut. No spill."
 7. "Congratulations, you've just built a proper petrol bunk. Next time the nozzle clicks, you'll know why."
-8. "Like, follow and subscribe for more!"
+8. "Like," / "follow," / "and subscribe for more!"
 
 ## The hidden-detail rules (what makes it worth watching)
 - **At least 3 of the steps carry a hidden detail**: how a familiar part really works inside, why something you have seen looks the way it does (the tall pipe, the click, the yellow lines), or something you never noticed was there (the second tank, the breakaway hose). Lead into at least 2 of them with "Ever noticed…?" or "That's why…", pointing at something the viewer has seen in real life.
@@ -31,6 +31,9 @@ Use this file **instead of the 7 beats in story.md** when the category is `build
 - **Every detail is true and specific to the real thing**: a real mechanism, not a guess or a myth. If you are not sure a detail is true, drop it and use one you are sure of. Never invent parts or numbers.
 - **A 5-year-old understands every sentence.** Use small words and things kids touch every day: a lunchbox, a straw, a balloon, a zip, a water bottle, a door hinge. Each hidden detail may use **one** such comparison of its own (this overrides story.md's one-comparison-family rule for this format). No technical names, or if one is famous, say what it does in the same sentence.
 - **Show each detail on screen while it is said**: cutaway views (the tank sliced open to show the gap), a close-up of the nozzle tip with the tiny hole, the valve snapping shut, arrows or glowing outlines for the air. The picture should explain it even with the sound off.
+
+## Look
+`references/example_build_site.html` is the approved opening of the petrol-bunk video: copy its build-site approach (real sky, photo ground, scanned props, a growing site, hands on tools).
 
 ## Other rules for this format
 - **Narrated to "you".** The viewer is the builder: a stick-figure builder in a hard hat does each fix on screen. One customer or helper may appear for the problems (max 2 characters besides the narrator); at most 1–2 short character lines ("Where's my petrol?").

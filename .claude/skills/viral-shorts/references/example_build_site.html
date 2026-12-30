@@ -1,0 +1,331 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body><script type="module">
+import { THREE, W, H, TextureFactory, makeCanvasTex, createStudio, createLightingRig, createCharacter3D, createCloudSprite,
+  buildBeveledBuilding, buildPaintedCar, buildSignBoard, createShotDirector, POSES, walkPose, runSceneHarness,
+  useHDRI, pbr, loadModel, assetsReady } from '/engine.js';
+
+const VOICE_SEGMENTS = await (await fetch('/voice_timings.json')).json();
+const CAPTIONS = await (await fetch('/captions.json')).json();
+const DUR = (await (await fetch('/audio.json')).json()).duration;
+const OUTRO_T = (VOICE_SEGMENTS.find(s => /^like/i.test(s.text.trim())) || { start: DUR - 3 }).start;
+const SOAK_T = (VOICE_SEGMENTS.find(s => /soaks/i.test(s.text)) || { start: 4 }).start;
+
+const studio = createStudio({ watermark: 'sasuke.explores', bloomStrength: 0.16, bloomThreshold: 0.92, exposure: 1.08 });
+const { scene, camera } = studio;
+const lightRig = createLightingRig(scene);
+
+// ---------- helpers ----------
+function makeRng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => x * x * (3 - 2 * x);
+const std = (color, roughness = 0.75, metalness = 0.04, extra = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness, envMapIntensity: 0.25, ...extra });
+function add(parent, geo, mat, x = 0, y = 0, z = 0, cast = true) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m;
+}
+// textured material: the colour canvas doubles as a bump map, so every surface has relief that catches the low sun
+function texMat(tex, { rough = 0.9, bump = 2.2, metal = 0.02, color = '#FFFFFF' } = {}) {
+  return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: bump, roughness: rough, metalness: metal, color, envMapIntensity: 0.2 });
+}
+// soft contact shadow (fake ambient occlusion) under any object
+const contactTex = makeCanvasTex(128, 128, (ctx, w, h) => {
+  const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  g.addColorStop(0, 'rgba(20,12,6,0.62)'); g.addColorStop(0.55, 'rgba(20,12,6,0.28)'); g.addColorStop(1, 'rgba(20,12,6,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+});
+const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false });
+function contact(parent, x, z, sx, sz = sx, y = 0.012) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), contactMat);
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.scale.set(sx, sz, 1); m.renderOrder = 2; parent.add(m); return m;
+}
+
+// ---------- textures ----------
+const dirtTex = makeCanvasTex(1024, 1024, (ctx, w, h) => {
+  const r = makeRng(11);
+  ctx.fillStyle = '#9A6B43'; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) {           // soil blotches
+    const x = r() * w, y = r() * h, s = 6 + r() * 40;
+    ctx.fillStyle = ['#8A5C38', '#A9784C', '#7E5232', '#B48557'][i % 4]; ctx.globalAlpha = 0.18 + r() * 0.25;
+    ctx.beginPath(); ctx.ellipse(x, y, s, s * (0.5 + r() * 0.5), r() * 3, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 1400; i++) {          // pebbles with a lit top edge
+    const x = r() * w, y = r() * h, s = 1.5 + r() * 5;
+    ctx.fillStyle = ['#C9B9A2', '#7C7066', '#A39484', '#5E534B'][i % 4];
+    ctx.beginPath(); ctx.ellipse(x, y, s, s * 0.75, r() * 3, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,215,0.45)'; ctx.beginPath(); ctx.ellipse(x - s * 0.25, y - s * 0.3, s * 0.45, s * 0.3, 0, 0, 7); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(70,44,26,0.35)'; ctx.lineWidth = 26;   // tyre tracks
+  for (const off of [0.3, 0.38]) { ctx.beginPath(); ctx.moveTo(0, h * off); ctx.bezierCurveTo(w * 0.4, h * (off + 0.12), w * 0.6, h * (off - 0.1), w, h * (off + 0.05)); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(60,38,22,0.25)'; ctx.lineWidth = 3;
+  for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (r() - 0.5) * 60, y + (r() - 0.5) * 30); ctx.stroke(); }
+}, 3, 3);
+const pitWallTex = makeCanvasTex(512, 256, (ctx, w, h) => {
+  const r = makeRng(5);
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#7A4F2E'); g.addColorStop(1, '#3E2715');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 18; i++) { ctx.fillStyle = `rgba(${90 + r() * 40},${55 + r() * 25},${30},0.35)`; ctx.fillRect(0, r() * h, w, 3 + r() * 8); }  // soil layers
+  for (let i = 0; i < 400; i++) { ctx.fillStyle = r() > 0.5 ? 'rgba(200,180,150,0.5)' : 'rgba(30,18,10,0.5)'; ctx.fillRect(r() * w, r() * h, 2 + r() * 4, 2 + r() * 3); }
+}, 4, 1);
+const sidewalkTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+  ctx.fillStyle = '#C9C2B5'; ctx.fillRect(0, 0, w, h);
+  const r = makeRng(3);
+  for (let i = 0; i < 500; i++) { ctx.fillStyle = `rgba(0,0,0,${r() * 0.06})`; ctx.fillRect(r() * w, r() * h, 3, 3); }
+  ctx.strokeStyle = '#9E978B'; ctx.lineWidth = 6;
+  for (let i = 0; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(i * w / 4, 0); ctx.lineTo(i * w / 4, h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i * h / 4); ctx.lineTo(w, i * h / 4); ctx.stroke(); }
+}, 12, 1);
+const skyTex = makeCanvasTex(16, 512, (ctx, w, h) => {
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#4F86C9'); g.addColorStop(0.45, '#9DB9DA'); g.addColorStop(0.72, '#F3C99A'); g.addColorStop(1, '#FFB27A');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+});
+skyTex.wrapS = skyTex.wrapT = THREE.ClampToEdgeWrapping;
+
+// ---------- light: real sky image (image-based light + background) and a sun for crisp shadows ----------
+lightRig.setPreset('day_city');
+await useHDRI(studio, 'kloofendal_48d_partly_cloudy_puresky', { intensity: 0.9, bgIntensity: 0.95, rotation: 1.2 });
+function sunLight() {
+  scene.fog = new THREE.FogExp2('#CFDCEB', 0.010);
+  lightRig.hemi.intensity = 0.25;                                   // the HDRI now does the ambient light
+  lightRig.key.color.set('#FFE7C4'); lightRig.key.intensity = 3.2; lightRig.key.position.set(-6, 9, 6.5);
+  lightRig.rim.color.set('#FFD3A0'); lightRig.rim.intensity = 0.9; lightRig.rim.position.set(6, 4, -7);
+  lightRig.frontFill.intensity = 0.25;
+}
+sunLight();
+const goldenHour = sunLight;
+
+// ---------- the build site ----------
+const site = new THREE.Group(); scene.add(site);
+const ground = add(site, new THREE.PlaneGeometry(40, 40), pbr('dry_ground_01', { repeat: [14, 14], color: '#D9B48C' }), 0, 0, 0, false);
+ground.rotation.x = -Math.PI / 2;
+
+// the hole: dirt rim, layered soil walls, dark bottom
+const HOLE_R = 0.95, HOLE_D = 0.8;
+const pitWall = add(site, new THREE.CylinderGeometry(HOLE_R, HOLE_R * 0.86, HOLE_D, 40, 1, true), pbr('brown_mud_02', { repeat: [5, 1], color: '#B89A80' }), 0, -HOLE_D / 2 + 0.005, 0, false);
+pitWall.material.side = THREE.BackSide;
+add(site, new THREE.CircleGeometry(HOLE_R * 0.86, 40), std('#3A2414', 0.95), 0, -HOLE_D + 0.01, 0, false).rotation.x = -Math.PI / 2;
+const holeCover = add(site, new THREE.RingGeometry(HOLE_R, HOLE_R + 0.32, 48), pbr('brown_mud_02', { repeat: [2, 2] }), 0, 0.006, 0, false);
+holeCover.rotation.x = -Math.PI / 2;
+const rng = makeRng(42);
+for (let i = 0; i < 26; i++) {           // loose clods around the rim
+  const a = rng() * Math.PI * 2, d = HOLE_R + 0.1 + rng() * 0.55, s = 0.025 + rng() * 0.045;
+  add(site, new THREE.DodecahedronGeometry(s, 0), std(rng() > 0.5 ? '#8E6040' : '#6F4A2E', 0.95), Math.cos(a) * d, s * 0.5, Math.sin(a) * d);
+}
+// the ground hides the hole: cut it with a dark disc drawn on top (stencil-free trick) — a slightly sunk dirt disc
+ground.material.alphaMap = null;
+const holeMask = makeCanvasTex(512, 512, (ctx, w, h) => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(w / 2, h / 2, w / 2 * (HOLE_R / 20), 0, 7); ctx.fill(); });
+ground.material.alphaMap = holeMask; ground.material.alphaTest = 0.5; ground.material.needsUpdate = true;
+holeMask.repeat.set(1, 1); holeMask.wrapS = holeMask.wrapT = THREE.ClampToEdgeWrapping;
+
+// petrol with a rainbow sheen
+const rippleTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+  ctx.fillStyle = 'rgb(128,128,255)'; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9; i++) { ctx.strokeStyle = i % 2 ? 'rgba(170,150,255,0.55)' : 'rgba(90,110,255,0.55)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(w / 2, h / 2, 14 + i * 13, 0, 7); ctx.stroke(); }
+});
+// stylised petrol: golden liquid with a bright rim, glints and a rainbow film, so it reads as liquid from any angle
+const petrolTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+  const g = ctx.createRadialGradient(w * 0.42, h * 0.4, 10, w / 2, h / 2, w / 2);
+  g.addColorStop(0, '#F2B640'); g.addColorStop(0.55, '#C9780E'); g.addColorStop(0.9, '#8A4708'); g.addColorStop(1, '#5A2C04');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const film = ctx.createLinearGradient(0, h * 0.2, w, h * 0.8);           // thin rainbow film like real fuel
+  ['rgba(255,80,160,0.18)', 'rgba(80,200,255,0.18)', 'rgba(120,255,140,0.16)', 'rgba(255,220,80,0.12)'].forEach((c, i) => film.addColorStop(i / 3, c));
+  ctx.fillStyle = film; ctx.beginPath(); ctx.ellipse(w * 0.58, h * 0.62, w * 0.24, h * 0.12, -0.5, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,240,0.85)'; ctx.lineCap = 'round';      // glints
+  for (const [x, y, l, lw] of [[0.3, 0.3, 0.16, 14], [0.36, 0.4, 0.08, 9], [0.62, 0.32, 0.06, 7], [0.7, 0.7, 0.1, 8]]) {
+    ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(w / 2, h / 2, Math.hypot(x - 0.5, y - 0.5) * w, Math.atan2(y - 0.5, x - 0.5), Math.atan2(y - 0.5, x - 0.5) + l * 6); ctx.stroke();
+  }
+});
+const petrolMat = new THREE.MeshStandardMaterial({ map: petrolTex, emissiveMap: petrolTex, emissive: '#FFFFFF', emissiveIntensity: 0.06,
+  roughness: 0.08, metalness: 0.0, envMapIntensity: 1.2, normalMap: rippleTex, normalScale: new THREE.Vector2(0.25, 0.25) });
+const petrol = add(site, new THREE.CircleGeometry(1, 48), petrolMat, 0, -HOLE_D + 0.02, 0, false);
+petrol.rotation.x = -Math.PI / 2;
+// wet stain that spreads through the soil as the petrol soaks away
+const stainTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+  const r = makeRng(9);
+  for (let i = 0; i < 40; i++) {
+    const a = r() * 7, d = r() * w * 0.32, s = w * (0.08 + r() * 0.12);
+    const g = ctx.createRadialGradient(w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d, 0, w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d, s);
+    g.addColorStop(0, 'rgba(60,32,8,0.75)'); g.addColorStop(1, 'rgba(45,26,12,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+});
+const stain = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: stainTex, transparent: true, depthWrite: false, opacity: 0 }));
+stain.rotation.x = -Math.PI / 2; stain.position.y = 0.014; stain.renderOrder = 3; site.add(stain);
+// bubbles while it sinks
+const bubbleMat = new THREE.MeshPhysicalMaterial({ color: '#FFE2A8', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.8, iridescence: 1 });
+const bubbles = [];
+for (let i = 0; i < 14; i++) { const b = add(site, new THREE.SphereGeometry(0.025 + rng() * 0.03, 10, 8), bubbleMat, 0, 0, 0, false); b.userData = { a: rng() * 7, d: rng() * 0.7, ph: rng() }; bubbles.push(b); }
+
+// dirt mound + shovel + wheelbarrow
+const mound = add(site, new THREE.SphereGeometry(0.9, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), pbr('brown_mud_02', { repeat: [3, 2] }), -2.1, 0, -0.6);
+mound.scale.set(1.25, 0.62, 1.0); contact(site, -2.1, -0.6, 2.9, 2.4);
+const shovelG = new THREE.Group(); site.add(shovelG);
+add(shovelG, new THREE.CylinderGeometry(0.03, 0.03, 1.25, 8), std('#9C6B3F', 0.6), 0, 0.62, 0);
+add(shovelG, new THREE.BoxGeometry(0.26, 0.32, 0.03), std('#8B95A3', 0.3, 0.85), 0, -0.1, 0);
+add(shovelG, new THREE.TorusGeometry(0.07, 0.018, 8, 16), std('#222', 0.5), 0, 1.3, 0);
+
+// real props (CC0 scans, real-world metres)
+async function prop(name, x, z, ry = 0, scale = 1, shadow = 1) {
+  const m = await loadModel(name, { scale }); m.position.set(x, 0, z); m.rotation.y = ry; site.add(m);
+  const sz = m.userData.size; if (shadow) contact(site, x, z, Math.max(sz.x, sz.z) * scale * 1.5);
+  return m;
+}
+const can = await loadModel('metal_jerrycan', { scale: 1.15 }); site.add(can);
+await Promise.all([
+  prop('metal_jerrycan', -1.25, -1.55, 0.3), prop('metal_jerrycan', -0.85, -1.75, -0.4),
+  prop('Barrel_01', -3.4, -1.9, 0.2), prop('Barrel_01', -2.85, -2.3, 1.1), prop('Barrel_01', 3.7, -2.0, 0.4),
+  prop('cement_bag', 2.35, -1.25, 0.2), prop('cement_bag', 2.6, -1.6, -0.3), prop('cement_bag', 2.1, -1.7, 1.4),
+  prop('wooden_crate_01', -2.4, 1.6, 0.6), prop('old_tyre', 3.0, 0.9, 0.8), prop('tool_cart', -3.6, 0.4, 0.9),
+  prop('metal_toolbox', -1.7, 1.25, -0.5), prop('cardboard_box_01', 3.3, -0.4, 0.3),
+  prop('flood_lights', 3.9, -2.9, -0.7), prop('utility_box_01', -4.4, -2.9, 0.1),
+  prop('concrete_road_barrier', -3.2, -3.4, 0), prop('concrete_road_barrier', -1.6, -3.4, 0), prop('concrete_road_barrier', 0.0, -3.4, 0),
+  prop('concrete_road_barrier', 1.6, -3.4, 0), prop('concrete_road_barrier', 3.2, -3.4, 0),
+  prop('street_lamp_01', -5.5, -8.6, 0, 1, 0), prop('street_lamp_01', 1.0, -8.6, 0, 1, 0), prop('street_lamp_01', 7.0, -8.6, 0, 1, 0),
+  prop('fire_hydrant', -3.0, -8.9, 0.4), prop('metal_trash_can', 3.6, -9.0, 0.2),
+  prop('boulder_01', 5.6, 1.2, 0.8, 0.8), prop('rock_07', 1.3, 1.5, 0.5, 2.0), prop('rock_07', -1.6, -0.9, 1.9, 1.6),
+]);
+const ladder = await prop('wooden_ladder', -4.1, -1.2, 0.5); ladder.rotation.z = 0.0;
+// the petrol stream from the can into the hole
+const streamMat = new THREE.MeshPhysicalMaterial({ color: '#F2A93B', emissive: '#7A4A08', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.85, emissive: '#5A3A08', emissiveIntensity: 0.4 });
+const stream = add(site, new THREE.CylinderGeometry(0.014, 0.022, 1, 10), streamMat, 0, 0, 0, false);
+// gag sign (the only readable text)
+const sign = buildSignBoard({ w: 1.9, h: 1.0, title: 'PETROL BUNK', sub: 'GRAND OPENING!', bg: '#14325C', fg: '#FFFFFF', accent: '#F5B82E' }).group;
+sign.position.set(1.3, 1.25, -2.2); sign.rotation.y = -0.2; site.add(sign);
+add(site, new THREE.BoxGeometry(0.07, 1.3, 0.07), std('#5A3B22', 0.8), 1.3, 0.62, -2.22); contact(site, 1.3, -2.2, 0.6);
+
+// street and town behind the fence
+const road = add(site, new THREE.PlaneGeometry(60, 5), pbr('asphalt_02', { repeat: [24, 2] }), 0, 0.004, -6.2, false);
+road.rotation.x = -Math.PI / 2;
+const walk = add(site, new THREE.BoxGeometry(60, 0.14, 1.6), pbr('concrete_floor_02', { repeat: [30, 1] }), 0, 0.07, -9.4);
+add(site, new THREE.BoxGeometry(60, 0.16, 0.18), std('#B8B2A6', 0.7), 0, 0.08, -3.75);
+const towns = [['#B5452F', 9], ['#1FB5A4', 12], ['#E8DCC0', 8], ['#E07B39', 11], ['#7C5CBF', 9.5], ['#B5452F', 13], ['#E8DCC0', 10]];
+towns.forEach(([c, h], i) => { const b = buildBeveledBuilding({ w: 3.6, h, d: 3.5, wallColor: c, seed: 20 + i }); b.position.set(-11 + i * 3.8, 0, -12.2); site.add(b); });
+for (let i = 0; i < 5; i++) {   // distant towers in the haze
+  const b = buildBeveledBuilding({ w: 4, h: 18 + (i % 3) * 6, d: 4, wallColor: '#C9B6A4', seed: 60 + i }); b.position.set(-16 + i * 8, 0, -26); site.add(b);
+}
+function tree(x, z, s = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); site.add(g);
+  add(g, new THREE.CylinderGeometry(0.1 * s, 0.16 * s, 1.5 * s, 8), std('#5C3B22', 0.85), 0, 0.75 * s, 0);
+  const leaf = std(['#3E8E41', '#2F7A3A', '#4FA14B'][Math.floor(x * 7 + 99) % 3], 0.8);
+  for (const [ox, oy, oz, r] of [[0, 1.9, 0, 0.8], [-0.45, 1.6, 0.15, 0.55], [0.45, 1.65, -0.1, 0.55], [0, 2.35, 0.05, 0.5]]) add(g, new THREE.IcosahedronGeometry(r * s, 1), leaf, ox * s, oy * s, oz * s);
+  contact(site, x, z, 1.8 * s);
+}
+[[-5.2, -2.6, 1.1], [5.4, -2.4, 1.2], [-7.5, -9.0, 1.3], [-1.5, -9.1, 1.0], [4.2, -9.0, 1.25], [8.5, -9.1, 1.1]].forEach(a => tree(...a));
+const lampMat = std('#3B3F46', 0.5, 0.7);
+for (const x of [-6, 0.5, 7]) { add(site, new THREE.CylinderGeometry(0.06, 0.08, 4.2, 8), lampMat, x, 2.1, -8.6); add(site, new THREE.BoxGeometry(0.7, 0.12, 0.25), lampMat, x + 0.3, 4.2, -8.6); }
+const carA = buildPaintedCar({ color: '#2B6CB0' }).group; carA.position.set(-4.5, 0, -5.4); site.add(carA);
+const carB = buildPaintedCar({ color: '#E8B830' }).group; carB.position.set(9, 0, -7.0); carB.rotation.y = Math.PI; site.add(carB);
+for (let i = 0; i < 5; i++) { const c = createCloudSprite({ sx: 7 + i, sy: 3 }); c.position.set(-14 + i * 7, 13 + (i % 2) * 2.5, -30); site.add(c); }
+
+// ---------- characters ----------
+const builder = createCharacter3D({ shirtColor: '#F28C28', outfit: 'vest', hair: 'tuft', hairColor: '#3B2A1E', hat: 'helmet', speaker: 'builder', height: 1.75, blinkOffset: 0.3 });
+const customer = createCharacter3D({ shirtColor: '#3BA7D9', outfit: 'hoodie', hair: 'curly', hairColor: '#1E1E24', speaker: 'customer', height: 1.68, blinkOffset: 1.1 });
+for (const c of [builder, customer]) { scene.add(c.root); c.root.visible = false; c.shadow = contact(site, 0, 0, 0.9); }
+const shovelInHand = shovelG;  // reused: in the builder's hands while digging, stuck in the mound afterwards
+
+// ---------- end card (2D overlay after captions) ----------
+const baseComposite = studio.renderComposite;
+studio.renderComposite = (t, caps, opts = {}) => {
+  baseComposite(t, caps, opts);
+  const ctx = studio.ctx2d;
+  // cinematic vignette
+  const v = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.32, W / 2, H * 0.45, H * 0.78);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(20,8,0,0.38)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  if (opts.thumbSpec || t < OUTRO_T) return;
+  const a = clamp01((t - OUTRO_T) / 0.22), pop = 1 + 0.12 * (1 - a) * (1 - a);
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(W * 0.5, 440); ctx.scale(pop, pop);
+  ctx.fillStyle = 'rgba(12,14,28,0.86)'; ctx.strokeStyle = '#FFD43B'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.roundRect(-420, -205, 840, 410, 48); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '900 92px "Montserrat", "Inter", "Arial Black", Arial, sans-serif'; ctx.fillText('LIKE · FOLLOW', 0, -118, 770);
+  const pulse = 1 + Math.sin(t * 9) * 0.02;
+  ctx.save(); ctx.translate(0, 8); ctx.scale(pulse, pulse);
+  ctx.fillStyle = '#E5202E'; ctx.beginPath(); ctx.roundRect(-340, -58, 680, 116, 30); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '900 84px "Montserrat", "Inter", "Arial Black", Arial, sans-serif'; ctx.fillText('SUBSCRIBE', 0, 4, 620); ctx.restore();
+  ctx.fillStyle = '#FFD43B'; ctx.font = '800 56px "Montserrat", "Inter", Arial, sans-serif'; ctx.fillText('@sasuke.explores', 0, 135, 740);
+  ctx.restore();
+};
+
+// ---------- shots ----------
+const P = (a, b, c) => [a, b, c];
+const SHOTS = [
+  { t: [0, 1.95], set: 'site', from: { pos: P(-0.35, 1.15, 4.4), look: P(-0.9, 0.8, 0.2), fov: 40 }, to: { pos: P(-0.55, 1.2, 3.7), look: P(-0.9, 0.85, 0.2) }, ease: 'inOut', transition: 'cut' },
+  { t: [1.95, 3.0], set: 'site', from: { pos: P(0.35, 1.95, 2.55), look: P(-0.2, 0.15, 0), fov: 40 }, to: { pos: P(0.3, 1.8, 2.25), look: P(-0.2, 0.1, 0) }, ease: 'inOut', transition: 'cut' },
+  { t: [3.0, 3.95], set: 'site', from: { pos: P(-0.15, 1.25, 4.1), look: P(-0.35, 1.0, 0), fov: 42 }, to: { pos: P(-0.2, 1.3, 3.6), look: P(-0.35, 1.05, 0) }, ease: 'out', transition: 'cut' },
+  { t: [3.95, 5.4], set: 'site', from: { pos: P(0.0, 3.3, 2.1), look: P(0, -0.2, 0), fov: 38 }, to: { pos: P(0.0, 2.9, 1.8), look: P(0, -0.25, 0) }, ease: 'inOut', transition: 'cut' },
+  { t: [5.4, 6.95], set: 'site', from: { pos: P(0.05, 1.3, 4.3), look: P(0.05, 0.75, 0.3), fov: 42 }, to: { pos: P(0.05, 1.25, 3.8), look: P(0.05, 0.75, 0.3) }, ease: 'inOut', transition: 'cut' },
+  { t: [6.95, DUR + 0.01], set: 'site', from: { pos: P(0.5, 1.3, 3.6), look: P(0.5, 1.05, 0.5), fov: 44 }, to: { pos: P(0.55, 1.5, 4.8), look: P(0.5, 1.0, 0.4) }, ease: 'out', transition: 'cut' },
+];
+const director = createShotDirector({ studio, camera, shots: SHOTS, onEnter: () => goldenHour() });
+
+const pose = (c, p, t) => c.update(p, t, camera, VOICE_SEGMENTS);
+const gripA = new THREE.Vector3(), gripB = new THREE.Vector3();
+// world-space grip points on a prop (local coordinates), so the hands really hold it
+function grips(obj, a, b) { obj.updateMatrixWorld(true); gripA.set(...a); gripB.set(...b); obj.localToWorld(gripA); obj.localToWorld(gripB); }
+function place(c, x, z) { c.root.visible = true; c.root.position.set(x, 0, z); c.shadow.visible = true; c.shadow.position.set(x, 0.013, z); }
+
+await assetsReady();
+runSceneHarness({ studio, scene, camera, captions: CAPTIONS, voiceSegments: VOICE_SEGMENTS, totalDuration: DUR,
+  thumbSpec: { headline: 'A HOLE = PETROL BUNK?', time: 2.6 },
+  onUpdate(t) {
+    const { index, k } = director.update(t);
+    builder.root.visible = customer.root.visible = false; builder.shadow.visible = customer.shadow.visible = false;
+    can.visible = false; stream.visible = false;
+
+    // petrol level: fills while pouring (1.9 → 3.6 s), then soaks away after "soaks"
+    const fill = ease(clamp01((t - 1.9) / 1.7));
+    const soak = ease(clamp01((t - SOAK_T - 0.2) / 2.2));
+    const level = fill * (1 - soak);
+    petrol.visible = level > 0.02; petrol.rotation.z = t * 0.25;
+    petrol.position.y = -HOLE_D + 0.02 + level * 0.62;
+    const rAtY = HOLE_R * 0.86 + (HOLE_R - HOLE_R * 0.86) * (level * 0.62 / HOLE_D);
+    petrol.scale.setScalar(rAtY * 0.995);
+    stain.material.opacity = soak * 0.95; const ss = HOLE_R * 2 + soak * 2.6; stain.scale.set(ss, ss, 1);
+    bubbles.forEach((b, i) => {
+      const on = soak > 0.02 && soak < 0.95;
+      b.visible = on;
+      if (on) { const u = (t * 0.9 + b.userData.ph) % 1; b.position.set(Math.cos(b.userData.a) * b.userData.d * rAtY, petrol.position.y + 0.01 + u * 0.05, Math.sin(b.userData.a) * b.userData.d * rAtY); b.scale.setScalar(1 - u * 0.6); }
+    });
+
+    // shovel: digging in shot 0, then stuck in the mound
+    if (index === 0) {
+      place(builder, -1.15, 0.45);
+      const dig = Math.sin(t * 5.5), push = Math.max(0, dig);
+      // the shovel leans from the builder's hands down into the hole edge and scoops in rhythm
+      shovelG.position.set(-0.3, 0.02 + push * 0.1, 0.62); shovelG.rotation.set(0.15, 0, 0.5 + dig * 0.14);
+      grips(shovelG, [0, 0.62, 0], [0, 1.02, 0]);
+      pose(builder, { expr: push > 0.3 ? 'GRIMACE' : 'GRIN', handR: gripA, handL: gripB, lean: 0.1 + push * 0.08, bob: push * 0.025, look: [0.6, -0.5] }, t);
+    } else { shovelG.position.set(-1.75, 0.35, -0.35); shovelG.rotation.set(0.15, 0, 0.35); }
+
+    if (index === 1 || index === 2) {           // pouring
+      place(builder, -0.85, 0.15);
+      can.visible = true;
+      const tilt = index === 1 ? 1.05 + Math.sin(t * 3) * 0.06 : 0.15;
+      can.position.set(index === 1 ? -0.45 : -0.5, index === 1 ? 0.75 : 0.95, 0.3); can.rotation.set(0, 0, -tilt);
+      if (index === 1) {
+        stream.visible = true;
+        const top = new THREE.Vector3(-0.22, 0.98, 0.2), bottom = new THREE.Vector3(0.0, petrol.position.y, 0.05);
+        stream.position.copy(top).add(bottom).multiplyScalar(0.5);
+        stream.scale.set(1 + Math.sin(t * 30) * 0.12, top.distanceTo(bottom), 1);
+        stream.lookAt(bottom); stream.rotateX(Math.PI / 2);
+      }
+      grips(can, [0, 0.5, 0], [-0.14, 0.18, 0]);
+      pose(builder, index === 1 ? { expr: 'SMUG', handR: gripA, handL: gripB, lean: 0.12, look: [0.7, -0.7] }
+                                : { expr: 'GRIN', handR: gripA, handL: gripB, bob: Math.abs(Math.sin(t * 8)) * 0.05, look: [-0.2, 0.2] }, t);
+    }
+    if (index === 3) { /* top-down macro on the sinking petrol: no characters */ }
+    if (index === 4) {                          // both stare into the empty hole
+      place(builder, -0.6, 0.55); place(customer, 0.7, 0.6);
+      const late = k > 0.45;
+      pose(builder, { expr: late ? 'SHOCKED' : 'CONFUSED', ...(late ? POSES.shrug : POSES.thinking), look: [0.5, -0.9], sweat: late }, t);
+      can.visible = true; can.position.set(0.45, 0.42, 0.8); can.rotation.set(0, 0, 0.1);
+      grips(can, [0, 0.5, 0], [0, 0.5, 0]);
+      pose(customer, { expr: late ? 'DEADPAN' : 'CONFUSED', handR: gripA, look: [-0.5, -0.9] }, t);
+    }
+    if (index === 5) {                          // outro: builder waves at the viewer
+      place(builder, 0.15, 0.75); place(customer, 0.95, 0.35);
+      pose(builder, { expr: 'GRIN', ...POSES.wave('R', t), look: [0, 0.1], bob: Math.abs(Math.sin(t * 6)) * 0.03 }, t);
+      pose(customer, { expr: 'HAPPY', ...POSES.point('L'), look: [0, 0.1] }, t);
+    }
+  } });
+</script></body></html>

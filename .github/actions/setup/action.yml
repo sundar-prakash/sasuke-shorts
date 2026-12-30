@@ -58,6 +58,22 @@ runs:
       with:
         path: ~/.cache/huggingface
         key: kokoro-82m-v1
+    - name: Restore 3D asset pack (real sky, textures, props)
+      id: assets
+      uses: actions/cache/restore@v4
+      with:
+        path: .claude/skills/viral-shorts/assets
+        key: assets-${{ hashFiles('.claude/skills/viral-shorts/assets/manifest.json') }}
+    - name: Download 3D asset pack (only when the manifest changes)
+      if: steps.assets.outputs.cache-hit != 'true'
+      shell: bash
+      run: python3 .claude/skills/viral-shorts/scripts/fetch_assets.py
+    - name: Save 3D asset pack
+      if: steps.assets.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: .claude/skills/viral-shorts/assets
+        key: assets-${{ hashFiles('.claude/skills/viral-shorts/assets/manifest.json') }}
     - name: Put the Python environment on PATH
       shell: bash
       run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"

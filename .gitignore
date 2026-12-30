@@ -8,3 +8,7 @@ __pycache__/
 .env
 secrets/
 client_secret*.json
+
+# downloaded asset pack (fetch_assets.py), cached in CI
+.claude/skills/viral-shorts/assets/*
+!.claude/skills/viral-shorts/assets/manifest.json

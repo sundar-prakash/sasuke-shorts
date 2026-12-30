@@ -12,6 +12,8 @@ Open each sheet with the Read tool. For each tile, check:
 - **Background**: dense and layered, not blank.
 - **Lights and shadows**: readable faces, not muddy or black, not blown out white; night scenes still have warm practicals.
 - **Text and captions**: captions readable and not over a face; at most one readable sign; nothing mid-air.
+- **Hands and props**: every held prop is in the character's hands (no floating shovel or can); bodies are solid, nothing shows through a character.
+- **Real-life logic**: nothing unsafe or impossible shown as normal (story.md, Real-life logic). A logic break that the picture alone can fix is high.
 - **Outro**: the last 2–3 s show the LIKE · FOLLOW · SUBSCRIBE @sasuke.explores end card, readable and inside the safe area; missing = high.
 - **Story sync**: compare with `voice_timings.json`; what is on screen matches what is said at that second.
 

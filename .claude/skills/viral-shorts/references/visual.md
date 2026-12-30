@@ -14,7 +14,7 @@ The look: **flat 2D cartoon stick-people living in a dense, sunny, toy-like 3D w
 </head><body><script type="module">
 import { THREE, W, H, TextureFactory, makeCanvasTex, createStudio, createLightingRig, createCharacter3D, createCloudSprite,
   buildBeveledBuilding, buildPaintedCar, buildRoomShell, buildSignBoard, buildScreen, createShotDirector,
-  POSES, walkPose, runSceneHarness } from '/engine.js';
+  POSES, walkPose, runSceneHarness, useHDRI, pbr, loadModel, assetsReady, contactShadow } from '/engine.js';
 const VOICE_SEGMENTS = await (await fetch('/voice_timings.json')).json();   // never paste these in
 const CAPTIONS = await (await fetch('/captions.json')).json();
 const DUR = (await (await fetch('/audio.json')).json()).duration;
@@ -24,12 +24,25 @@ const lightRig = createLightingRig(scene);
 // 1) build ALL sets once, each in its own THREE.Group (sets.street, sets.office, …); toggle .visible per shot
 // 2) build characters once with createCharacter3D(...)
 // 3) const director = createShotDirector({ studio, camera, shots: SHOTS, onEnter });
+await assetsReady();                         // every photo texture loaded before the first frame
 runSceneHarness({ studio, scene, camera, captions: CAPTIONS, voiceSegments: VOICE_SEGMENTS, totalDuration: DUR,
   thumbSpec: { headline: '<THUMB_HOOK>', time: <hero second> },
   onUpdate(t) { const { shot, index, k } = director.update(t); /* visibility, lighting, poses, prop animation */ } });
 </script></body></html>
 ```
 Expected size: **900–1600 lines**. Put repeated things (windows, cars, chairs, crowd people, stars) in loops with a seeded random generator (`makeRng(seed)` as in the example), so every render is identical.
+
+## 0b. The real-world look (required: this is what stops it looking cheap)
+
+The owner rejected flat, hand-coloured worlds as "cheap graphics". Every scene is built from the CC0 asset pack (real photographed sky, photo-scanned textures, scanned 3D props); hand-coded shapes are only for things the pack does not have. The characters stay flat 2D stick figures: rich real world + simple characters is the channel's look. Study `references/example_build_site.html` (a short scene that the owner approved): it shows all of this in ~330 lines.
+
+- **Light = a real sky image.** `await useHDRI(studio, name, { intensity: 0.9, rotation })` once per set (call it again in `onEnter` only when the set's sky changes). It lights everything, gives real reflections and becomes the background. Then keep one sun for crisp shadows: `lightRig.setPreset(...)`, then set `lightRig.hemi.intensity ≈ 0.25`, `lightRig.key` warm and strong (≈3), placed so shadows fall towards the camera side. HDRIs: `kloofendal_48d_partly_cloudy_puresky`, `venice_sunset`, `potsdamer_platz`, `satara_night`, `brown_photostudio_02`, `small_empty_room_3` (sky/sunset/city-day/night/studio/interior).
+- **Every large surface uses a photo material**: `pbr(name, { repeat: [x, y], color })` (colour + bumps + roughness; `color` tints it). Ground, walls, floors, roads, pavements, pits, mounds. Set `repeat` so one tile is about 1–3 m. Textures: `brown_mud_02`, `dry_ground_01`, `gravel_road`, `asphalt_02`, `grass_path_2`, `concrete_floor_02`, `red_brick_03`, `plastered_wall_02`, `wood_planks`, `metal_plate`, `rusty_metal_02`, `floor_tiles_06`, `painted_concrete`, `coast_sand_01`.
+- **Props are scanned models**: `await loadModel(name, { scale })` returns a group sitting on y = 0 in real-world metres (`group.userData.size`), shadows on. Load them all with `await Promise.all([...])` at build time; clone by loading again (cached). Models: `metal_jerrycan`, `Barrel_01`, `cement_bag`, `concrete_road_barrier`, `cardboard_box_01`, `wooden_crate_01`, `plastic_crate_01`, `old_tyre`, `wooden_ladder`, `metal_toolbox`, `tool_cart`, `modular_chainlink_fence`, `street_lamp_01`, `fire_hydrant`, `metal_trash_can`, `korean_fire_extinguisher_01`, `utility_box_01`, `WetFloorSign_01`, `potted_plant_01`, `planter_box_01`, `rock_07`, `boulder_01`, `wooden_picnic_table`, `painted_wooden_bench`, `exterior_aircon_unit`, `flood_lights`, `wooden_hammer_01`. Use them generously (a wide shot needs 10+ real props) and hand-code only what is missing (with `pbr` materials, never flat colours).
+- **Soft contact shadows** under every prop and character: `contactShadow(group, x, z, width, depth)`.
+- Ambient occlusion is automatic (soft shading in corners and where things meet). Do not add transparent planes over characters; keep decals `transparent: true`.
+- **Hands hold what they use.** Any prop a character uses (shovel, can, phone, steering wheel) is gripped: compute world-space grip points on the prop every frame (`obj.updateMatrixWorld(true); v.set(lx, ly, lz); obj.localToWorld(v)`) and pass them as `handR` / `handL` to `character.update`. Never let a held prop float next to a character. Lean long tools towards the character so the grip points sit between waist and chest, never at the face.
+- Width check for 9:16: the frame shows only about ±0.2 m of width per metre of camera distance. Aim each camera's `look` at the character or prop the narration names, and check that everything important is inside that width.
 
 ## 1. Characters: `createCharacter3D(cfg)`
 Big round white head (~33% of height), thick black outline, small simple face, bean-shaped coloured body, thin black stick limbs, round hands and feet, real hair or hats, outfit details.
@@ -106,6 +119,7 @@ These are the mistakes that QA keeps finding. Fixing them in code is far cheaper
 6. No character is seen from behind or edge-on (camera within ~35° of their front).
 7a. The end card and the wave appear during the outro segment and stay until the last frame.
 7. Costume/state toggles happen exactly when the story says (e.g. suit on after the line that says so); the two versions are never visible together.
+7b. Every big surface uses `pbr(...)`, the set has an HDRI (`useHDRI`), wide shots have 10+ `loadModel` props with `contactShadow`s, and every held prop is gripped with `handR`/`handL` (no floating props).
 8. Lighting preset matches the time of day of the story beat; night shots still have warm practicals so faces are readable (no muddy black frames).
 9. 4–8 readable gags total, max one per frame, none repeating the narration; no floating text in mid-air.
 10. Expressions/gestures change at least every 1.5 s for visible characters; speaking characters have `speaker` names that match `VOICE_SEGMENTS`.

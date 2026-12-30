@@ -17,7 +17,7 @@ If the why needs two sentences or a technical word, the angle is too complicated
 5. **Show the strange consequence BEFORE explaining it** (new stars appear; the radio crackles: "Who flushed?").
 6. **At the turn, the narrator asks the viewer's question out loud** ("But how do you get lost from one flush?"), then explains.
 7. **The explanation is ONE chain of 3–4 physical steps with ONE everyday comparison** ("like a tiny, tiny rocket"). Each step is something you can see.
-8. **The last story sentence closes the loop** on the hook's key noun. No cliff-hanger fragments. Then add the outro line as its own final segment: "Like, follow and subscribe for more!" (see hooks-and-titles.md, Channel outro).
+8. **The last story sentence closes the loop** on the hook's key noun. No cliff-hanger fragments. Then add the outro as three short segments (see hooks-and-titles.md, Channel outro).
 
 ## The 7 beats
 | # | Beat | Time | What happens | Example (spaceship toilet) |
@@ -43,6 +43,9 @@ If the why needs two sentences or a technical word, the angle is too complicated
 
 ### A rejected script, and why
 "Why Demon Slayer Breathing Makes You Pass Out" lost viewers within 15 s: the hook needed anime knowledge, beat 2 packed three facts and lore, there were four names to track, the why mixed three metaphors and four facts, and it ended on a fragment. The same topic done right (one idea: *breathing too fast throws away the gas your brain needs to stay open*): "If you breathe super fast to get stronger, you'll pass out. You see, at this fighting school, the master has one rule: breathe slow. But the new kid thinks that's dumb. 'More air, more power!' So that night, he sneaks out and breathes as fast as he can. Ten seconds later, his hands tingle. The yard spins. And he faints, face-first, into the grass. But how do you faint from too much air? Well, your blood is already full of oxygen, so extra breaths add nothing. They only throw away a gas your brain needs to keep its blood pipes open. Without it, those pipes squeeze shut. So the boy who grabbed the most air ends up with the least."
+
+## Real-life logic and safety (the owner's rule)
+Every scene must make sense to an adult who knows the real world. Before locking the script, check each beat: would a real person do this here, with this object, in this place? Is it safe? Characters never do something dangerous as if it were normal (eating next to fireworks or chemicals, phones at a petrol pump, touching wires), unless the danger is the point of the story and is shown as a mistake with its consequence. Objects behave physically: liquids pour down, heavy things fall, held things are held. If a beat fails this test, change the beat, not just the picture.
 
 ## Writing rules
 - **170–200 spoken words, 55–65 s.** Leave a 300–500 ms pause after the hook and a 600–800 ms pause before "But how…?".
