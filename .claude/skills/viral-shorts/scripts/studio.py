@@ -388,12 +388,12 @@ ERR_HOOK = ("<script>window.addEventListener('error',e=>{fetch('/err',{method:'P
             "window.addEventListener('unhandledrejection',e=>{const r=e.reason;fetch('/err',{method:'POST',body:String(r&&(r.stack||r.message)||r)})});</script>")
 
 
-def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, idle=45.0) -> dict:
+def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, idle=45.0, first=180.0) -> dict:
     """Serve DAY to headless Chrome, open scene.html with `query`, collect POSTed frames until /done."""
     html = (day / "scene.html").read_text(encoding="utf-8", errors="replace")
     html = html.replace("</head>", ERR_HOOK + "</head>", 1) if "</head>" in html else ERR_HOOK + html
     page, eng = html.encode(), ENGINE.read_bytes()
-    st = {"errors": [], "frames": 0, "done": threading.Event(), "last": time.time()}
+    st = {"errors": [], "frames": 0, "done": threading.Event(), "last": 0.0, "first_at": None}
     lock = threading.Lock()
 
     class H(http.server.BaseHTTPRequestHandler):
@@ -425,6 +425,8 @@ def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, i
             u = urlparse(self.path)
             body = self.rfile.read(int(self.headers.get("Content-Length", "0") or 0))
             st["last"] = time.time()
+            if st["first_at"] is None:
+                st["first_at"] = st["last"]
             if u.path == "/frame":
                 with lock:
                     i = int(parse_qs(u.query).get("i", ["0"])[0])
@@ -448,9 +450,11 @@ def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, i
     flags = ["--headless=new", "--window-size=1080,1920", "--hide-scrollbars", "--mute-audio", "--ignore-gpu-blocklist", "--enable-webgl"]
     if platform.system() == "Linux":      # CI runners have no GPU: use SwiftShader software WebGL
         flags += ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"]
+    (day / "qa").mkdir(exist_ok=True)
+    clog = open(day / "qa" / "chrome.log", "w")
     with tempfile.TemporaryDirectory(prefix="studio_chrome_") as prof:
         proc = subprocess.Popen([chrome_bin(), *flags, f"--user-data-dir={prof}", f"http://127.0.0.1:{port}/?port={port}&{query}"],
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                stdout=subprocess.DEVNULL, stderr=clog)
         t0 = time.time()
         reason = ""
         while not st["done"].wait(1.0):
@@ -460,7 +464,10 @@ def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, i
             if time.time() - t0 > timeout:
                 reason = f"timed out after {int(timeout)} s"
                 break
-            if time.time() - st["last"] > idle and time.time() - t0 > idle:
+            if not st["last"] and time.time() - t0 > first:
+                reason = f"scene sent nothing in {int(first)} s (slow start or a silent error; see qa/chrome.log)"
+                break
+            if st["last"] and time.time() - st["last"] > idle:
                 reason = f"no progress for {int(idle)} s (frames so far: {st['frames']})"
                 break
         proc.terminate()
@@ -469,7 +476,9 @@ def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, i
         except subprocess.TimeoutExpired:
             proc.kill()
     srv.shutdown()
-    return {"errors": st["errors"], "frames": st["frames"], "ok": st["done"].is_set() and not st["errors"], "reason": reason}
+    clog.close()
+    startup = round(st["first_at"] - t0, 1) if st["first_at"] else None
+    return {"errors": st["errors"], "frames": st["frames"], "ok": st["done"].is_set() and not st["errors"], "reason": reason, "startup_s": startup}
 
 
 def duration(day: Path) -> float:
@@ -527,7 +536,7 @@ def cmd_check(a):
     r = browse(day, f"qa=1&q=lite&times={times}", on_frame=keep, timeout=150)
     if r["errors"] or not r["ok"]:
         out({"ok": False, "stage": "runtime", "errors": r["errors"], "reason": r["reason"], "auto_fixed": fixed, "warnings": warnings}, 1)
-    out({"ok": True, "auto_fixed": fixed, "warnings": warnings, "smoke_frames": saved})
+    out({"ok": True, "auto_fixed": fixed, "warnings": warnings, "smoke_frames": saved, "startup_s": r["startup_s"]})
 
 
 # ───────────────────────────── sheets ─────────────────────────────
@@ -597,7 +606,7 @@ def cmd_render(a):
     if not r["ok"] or prog["n"] < total * 0.98 or not video.exists():
         out({"ok": False, "error": r["reason"] or "render incomplete", "errors": r["errors"], "frames": prog["n"], "expected": total}, 1)
     out({"ok": True, "video": str(video), "frames": prog["n"], "fps": fps, "seconds": round(time.time() - t0),
-         "size_mb": round(video.stat().st_size / 1e6, 1), "thumbnail": (day / "thumbnail.jpg").exists()})
+         "size_mb": round(video.stat().st_size / 1e6, 1), "thumbnail": (day / "thumbnail.jpg").exists(), "startup_s": r["startup_s"]})
 
 
 # ───────────────────────────── finish ─────────────────────────────
