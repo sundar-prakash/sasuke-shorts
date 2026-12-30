@@ -1,6 +1,6 @@
 # Exact versions that are known to work (copied from the working local setup).
 # torch is installed first from the CPU-only index (see .github/actions/setup): ~200 MB instead of ~3 GB.
-# misaki is installed WITHOUT the [en] extra: that extra pulls spacy-curated-transformers, which breaks on new torch.
+# kokoro still pulls misaki[en] -> spacy-curated-transformers; the setup action uninstalls it (it breaks on new torch).
 kokoro==0.9.4
 misaki==0.9.4
 spacy==3.8.21

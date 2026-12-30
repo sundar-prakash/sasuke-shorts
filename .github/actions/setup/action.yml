@@ -26,6 +26,8 @@ runs:
         .venv/bin/pip install -q --upgrade pip
         .venv/bin/pip install -q torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
         .venv/bin/pip install -q -r requirements.txt
+        # kokoro pulls misaki[en] -> spacy-curated-transformers, which spaCy auto-loads and which breaks on torch 2.16; we never use it
+        .venv/bin/pip uninstall -y -q spacy-curated-transformers curated-transformers curated-tokenizers || true
         .venv/bin/python -c "import spacy; spacy.load('en_core_web_sm'); import kokoro; print('voice stack ok')"
     - name: Save Python environment
       if: steps.venv.outputs.cache-hit != 'true'
