@@ -69,5 +69,22 @@
    "url": "https://www.instagram.com/reel/Dhmn07JuFMN/",
    "at": 1798699839
   }
+ },
+ {
+  "date": "2027-01-01",
+  "title": "Let's Build an ATM From a Shoebox",
+  "hook": "If you fill a shoebox with cash, you've built an ATM.",
+  "why": "Every odd part of an ATM is there because people steal, peek, get stuck notes or forget their card.",
+  "category": "build_it",
+  "yt_title": "How Does an ATM Work? (Why Your Card Comes First) #shorts",
+  "duration": 64.738,
+  "youtube": {
+   "id": "39C1Nee1t5g",
+   "url": "https://youtube.com/shorts/39C1Nee1t5g",
+   "privacy": "public",
+   "at": 1798747872,
+   "thumbnail": "custom thumbnail set",
+   "pinned_comment_suggestion": "Have you ever walked off without your card? Yes or no, and which machine should we build next: vending machine or traffic light?"
+  }
  }
 ]
