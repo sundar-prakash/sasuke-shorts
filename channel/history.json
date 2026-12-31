@@ -48,5 +48,26 @@
    "url": "https://www.instagram.com/reel/Dhmd3ATMRR3/",
    "at": 1798694614
   }
+ },
+ {
+  "date": "2026-12-31-2",
+  "title": "Build a Lift in 60 Seconds",
+  "hook": "If you tie a basket to a rope, you've built a lift.",
+  "why": "Every hidden part of a lift is there because a basket on a rope is heavy, wobbly or dangerous without it.",
+  "category": "build_it",
+  "yt_title": "How Does a Lift Work? Build One in 60 Seconds #shorts",
+  "duration": 62.262,
+  "youtube": {
+   "id": "3sZ2krC2fCo",
+   "url": "https://youtube.com/shorts/3sZ2krC2fCo",
+   "privacy": "public",
+   "at": 1798699771,
+   "pinned_comment_suggestion": "Be honest: did you know the outside lift doors have no motor? What should we build next?"
+  },
+  "instagram": {
+   "id": "17993953581066955",
+   "url": "https://www.instagram.com/reel/Dhmn07JuFMN/",
+   "at": 1798699839
+  }
  }
 ]
