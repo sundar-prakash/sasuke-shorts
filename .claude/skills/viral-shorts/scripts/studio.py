@@ -489,7 +489,7 @@ def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, i
 
 # Render quality presets (URL flags read by engine.js). "cpu" is for GitHub runners (software WebGL):
 # 3D at half resolution, no MSAA, no bloom; characters, captions and watermark stay full resolution.
-QUALITY = {"full": "", "lite": "q=lite", "cpu": "q=lite&scale=0.5&msaa=0&bloom=0"}
+QUALITY = {"full": "", "hq": "q=lite&scale=0.75&msaa=2", "hq2": "q=lite&scale=0.6&msaa=2&shadows=basic", "lite": "q=lite", "cpu": "q=lite&scale=0.5&msaa=0&bloom=0", "noao": "ao=0", "noao_lite": "q=lite&ao=0"}
 
 
 def quality() -> str:

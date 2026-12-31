@@ -1,9 +1,8 @@
-# Makes, checks, renders and publishes one Short every day. Budget: ~45-60 runner minutes per run.
-name: Daily Short
+# Manual only (cloud rendering has no GPU and is too slow at full quality).
+# The daily video is made on the Mac by scripts/local_daily.sh, which publishes through publish.yml.
+name: Daily Short (manual, cloud)
 
 on:
-  schedule:
-    - cron: "17 12 * * *"        # 12:17 UTC = 17:47 IST; the video goes live around 18:45 IST
   workflow_dispatch:
     inputs:
       title:
