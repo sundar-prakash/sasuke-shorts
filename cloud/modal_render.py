@@ -80,12 +80,28 @@ def probe() -> dict:
     return res
 
 
-@app.function(gpu="T4", timeout=900, cpu=4.0, memory=8192, max_containers=1, retries=0)   # cost guard: 15 min max, one at a time
+@app.function(gpu="T4", timeout=1200, cpu=4.0, memory=8192, max_containers=1, retries=0)   # cost guard: 20 min max (about $0.18), one at a time
 def render(tar_bytes: bytes, quality: str = "full") -> dict:
-    """tar_bytes: a .tar.gz of the run folder. Returns the mp4, thumbnail and the render tool's JSON line."""
-    flags = _gpu_flags()
-    if not flags:
+    """tar_bytes: a .tar.gz of the run folder. Returns the mp4, thumbnail and the render tool's JSON line.
+    If Chrome hangs while starting the GPU (it happens now and then), try again, then with the next GPU mode."""
+    good = [f for f in GPU_FLAG_SETS if (lambda r: "SwiftShader" not in r and "NO WEBGL" not in r
+                                         and not r.startswith("ERR") and "llvmpipe" not in r)(_renderer(f))]
+    if not good:
         return {"ok": False, "error": "Chrome could not use the GPU on this machine", "gpu": probe.local()}
+    attempts, info = [good[0]] + good[:2], {}
+    tries = []
+    for flags in attempts[:3]:
+        info = _render_once(tar_bytes, quality, flags)
+        tries.append({"flags": flags.split("--use-")[1][:30] if "--use-" in flags else flags[:30],
+                      "ok": bool(info.get("ok")), "error": str(info.get("error", ""))[:120]})
+        # a real scene error (frames rendered, then a failure) will not be fixed by retrying
+        if info.get("ok") or int(info.get("frames", 0) or 0) > 0:
+            break
+    info["attempts"] = tries
+    return info
+
+
+def _render_once(tar_bytes: bytes, quality: str, flags: str) -> dict:
     work = Path(tempfile.mkdtemp())
     day = work / "day"; day.mkdir()
     with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:gz") as t:

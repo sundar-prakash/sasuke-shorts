@@ -120,6 +120,12 @@ jobs:
             ${{ env.DAY }}/qa_report.md
             ${{ env.DAY }}/scene.html
             ${{ env.DAY }}/*.log
+            ${{ env.DAY }}/segments.json
+            ${{ env.DAY }}/sfx.json
+            ${{ env.DAY }}/audio.json
+            ${{ env.DAY }}/audio.mp3
+            ${{ env.DAY }}/voice_timings.json
+            ${{ env.DAY }}/captions.json
           retention-days: 3
           if-no-files-found: ignore
 
