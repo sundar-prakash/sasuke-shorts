@@ -97,7 +97,22 @@ const director = createShotDirector({ studio, camera, shots: SHOTS, onEnter: (sh
 Presets: `day_city, office, night_street, car_day, car_night, spacecraft, mission_control, deep_space, kitchen_day, kitchen_night, bedroom_night`. Add **practical lights** in each set: lamps (warm `PointLight` + glowing bulb mesh), big screens (cool `PointLight` in front), street lamps at night (`SpotLight`), dashboard glow. Emissive screens and lamps may bloom; heads and clothes never glow.
 
 ## 6. Captions, watermark, thumbnail
-The engine draws captions and the faint watermark. Set `thumbSpec.time` to the most dramatic, character-rich second; `headline` is the ThumbHook.
+The engine draws captions and the faint watermark.
+
+## 6a. Thumbnail (the cover: people decide to tap from this one image)
+`thumbSpec` makes a designed cover, not a plain frame: punch-in zoom, richer colour, huge 2-line hook with one word on a tilted yellow sticker, optional red circle or arrow. It is used as the YouTube thumbnail and the Instagram cover.
+```js
+thumbSpec: { headline: 'WOULD YOU RIDE THIS?', highlight: 'RIDE', time: 1.3,
+             zoom: 1.12, focus: [0.5, 0.42], circle: [0.72, 0.52, 0.15], textAt: 'bottom' }
+```
+- **headline**: 2–4 words, a question or a shock that the video answers (`WOULD YOU RIDE THIS?`, `NO MOTOR?!`, `WHY 2 TANKS?`). Never the title repeated, never a spoiler of the answer. **highlight**: the one word that carries the curiosity (goes on the yellow sticker).
+- **time**: the most dramatic, character-rich second: a character with a big expression (SHOCKED/SCARED/SMUG) next to the funny or dangerous thing. If no frame is good enough, use `onThumbSetup(t)` to pose it on purpose: call `onUpdate(t)`, then move the camera closer, set the expression to SHOCKED, add a flying prop, and so on (it only affects the cover).
+- **Faces fully visible and big** (at least one face ≥ 15% of the frame width), never under the words or cut by the zoom. Put the words where there are no faces: `textAt: 'top'` (default, top 30%) or `'bottom'`.
+- **circle** `[x, y, r]` or **arrow** `{ from: [x, y], to: [x, y] }` (0–1 of the frame before zoom) on the hidden detail or the joke (the sign, the crack, the second tank). One of them, not both.
+- **zoom** 1.0–1.4 and **focus** `[x, y]`: crop in so the subject fills the frame; check no face is cut.
+- Optional **badge**: a small red tag (`STEP 1`, `PART 2`, `SAFE?`).
+- Look at the rendered `thumbnail.jpg` once in QA (it is in the run folder after `render`, or make it alone with the thumb check in qa.md). Fix if a face is covered/cut or the words are hard to read.
+
 
 ## 6b. End card (every video)
 

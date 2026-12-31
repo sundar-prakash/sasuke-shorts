@@ -101,7 +101,7 @@ def cmd_youtube(a):
     privacy = (load(ROOT / "channel" / "channel.json", {}) or {}).get("youtube_privacy", "public")
     yt = build("youtube", "v3", credentials=yt_creds(), cache_discovery=False)
     body = {"snippet": {"title": str(pk.get("yt_title") or day.name)[:100], "description": str(pk.get("yt_description", ""))[:4900],
-                        "tags": list(pk.get("yt_tags", []))[:40], "categoryId": "24", "defaultLanguage": "en", "defaultAudioLanguage": "en"},
+                        "tags": list(pk.get("yt_tags", []))[:40], "categoryId": str(pk.get("yt_category_id") or "28"), "defaultLanguage": "en", "defaultAudioLanguage": "en"},
             "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False, "embeddable": True}}
     req = yt.videos().insert(part="snippet,status", body=body,
                              media_body=MediaFileUpload(str(day / "video.mp4"), mimetype="video/mp4", chunksize=8 * 1024 * 1024, resumable=True))
@@ -109,13 +109,17 @@ def cmd_youtube(a):
     while resp is None:
         _, resp = req.next_chunk()
     vid = resp["id"]
+    thumb_note = "no thumbnail.jpg"
     if (day / "thumbnail.jpg").exists():
         try:
             yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(str(day / "thumbnail.jpg"), mimetype="image/jpeg")).execute()
-        except Exception:
-            pass   # Shorts often ignore custom thumbnails; never fail the upload for it
+            thumb_note = "custom thumbnail set"
+        except Exception as e:   # never fail the upload for it, but say why
+            msg = str(e)
+            thumb_note = ("custom thumbnail refused: verify the channel once at https://www.youtube.com/verify (phone number)"
+                          if "permission" in msg.lower() or "forbidden" in msg.lower() or "403" in msg else f"custom thumbnail failed: {msg[:200]}")
     actual = ((yt.videos().list(part="status", id=vid).execute().get("items") or [{}])[0].get("status", {}).get("privacyStatus", privacy))
-    info = {"id": vid, "url": f"https://youtube.com/shorts/{vid}", "privacy": actual, "at": int(time.time())}
+    info = {"id": vid, "url": f"https://youtube.com/shorts/{vid}", "privacy": actual, "at": int(time.time()), "thumbnail": thumb_note}
     if actual != privacy:
         info["note"] = "Locked to private until the Google Cloud project passes the YouTube API audit; publish it from YouTube Studio meanwhile."
     if pk.get("pinned_comment"):
@@ -137,7 +141,7 @@ def graph(method, path, **kw):
     return data
 
 
-def gh_host(video: Path, name: str):
+def gh_host(video: Path, name: str, mime: str = "video/mp4"):
     """Put the video at a public URL (a GitHub release asset of this public repo) so Instagram can fetch it.
     Returns (url, cleanup) or (None, noop) when not running in GitHub Actions."""
     tok, repo = os.environ.get("GITHUB_TOKEN", ""), os.environ.get("GITHUB_REPOSITORY", "")
@@ -156,16 +160,18 @@ def gh_host(video: Path, name: str):
             requests.delete(f"{api}/releases/assets/{old['id']}", headers=h, timeout=60)
     with open(video, "rb") as fh:
         up = requests.post(rel["upload_url"].split("{")[0], params={"name": name}, data=fh, timeout=900,
-                           headers={**h, "Content-Type": "video/mp4", "Content-Length": str(video.stat().st_size)})
+                           headers={**h, "Content-Type": mime, "Content-Length": str(video.stat().st_size)})
     up.raise_for_status()
     asset = up.json()
     return asset["browser_download_url"], lambda: requests.delete(f"{api}/releases/assets/{asset['id']}", headers=h, timeout=60)
 
 
-def ig_container(uid, token, pk, video: Path, method: str, url: str = ""):
+def ig_container(uid, token, pk, video: Path, method: str, url: str = "", cover: str = ""):
     params = {"media_type": "REELS", "caption": str(pk.get("ig_caption_full", ""))[:2200],
               "share_to_feed": "true", "access_token": token}
-    if pk.get("thumb_time"):
+    if cover:
+        params["cover_url"] = cover          # the designed thumbnail (hook text) as the Reel cover
+    elif pk.get("thumb_time"):
         params["thumb_offset"] = str(int(float(pk["thumb_time"]) * 1000))
     if method == "url":
         params["video_url"] = url
@@ -205,25 +211,34 @@ def cmd_instagram(a):
     video = day / "video.mp4"
     errors, cid = [], None
     url, cleanup = None, lambda: None
+    cover, cleanup2 = "", lambda: None
+    stamp = int(time.time())
     try:
-        url, cleanup = gh_host(video, f"{day.name}-{int(time.time())}.mp4")
+        url, cleanup = gh_host(video, f"{day.name}-{stamp}.mp4")
     except Exception as e:
         errors.append(f"hosting: {e}")
+    if (day / "thumbnail.jpg").exists():
+        try:
+            cover, cleanup2 = gh_host(day / "thumbnail.jpg", f"{day.name}-{stamp}-cover.jpg", "image/jpeg")
+            cover = cover or ""
+        except Exception as e:
+            errors.append(f"cover hosting: {e}")
     try:
         # Instagram fetching the file from a public URL is the most reliable path; direct upload is the backup.
         for method in (["url"] if url else []) + ["resumable"]:
             try:
-                cid = ig_container(uid, token, pk, video, method, url or "")
+                cid = ig_container(uid, token, pk, video, method, url or "", cover)
                 ig_wait(cid, token)
                 break
             except Exception as e:
                 errors.append(f"{method}: {e}")
                 cid = None
     finally:
-        try:
-            cleanup()
-        except Exception:
-            pass
+        for c in (cleanup, cleanup2):
+            try:
+                c()
+            except Exception:
+                pass
     if not cid:
         out({"ok": False, "error": "Instagram failed: " + " | ".join(errors)[:900]}, 1)
     mid = graph("POST", f"{uid}/media_publish", params={"creation_id": cid, "access_token": token})["id"]
@@ -234,7 +249,7 @@ def cmd_instagram(a):
         pass
     info = {"id": mid, "url": link, "at": int(time.time())}
     record(day, "instagram", info)
-    out({"ok": True, **info, **({"notes": errors} if errors else {})})
+    out({"ok": True, **info, "cover": "designed thumbnail" if cover else "video frame", **({"notes": errors} if errors else {})})
 
 
 # ───────────── Stats for the weekly review ─────────────

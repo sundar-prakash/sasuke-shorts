@@ -5,6 +5,7 @@
   studio.py check  DAY            fix common typos, syntax-check scene.html, smoke-render 3 frames, report JS errors
   studio.py sheets DAY [--times S1,S2,..]   3 fps contact sheets (3x3) -> DAY/qa/sheet_NN.jpg (or recheck_NN.jpg with --times)
   studio.py render DAY [--fps N]  full render, frames piped straight into ffmpeg -> video.mp4 + thumbnail.jpg
+  studio.py thumb DAY             only the designed cover image -> thumbnail.jpg (seconds)
   studio.py finish DAY            fallback upload pack, append channel/history.json, copy small files to channel/log/
 
 DAY is a run folder (e.g. runs/2027-01-02). Channel settings come from channel/channel.json.
@@ -109,16 +110,48 @@ ADJ = set("""tall thin big small long short little old new hot cold thick heavy 
 narrow soft hard smooth shiny sharp tough cheap simple clever quick slow quiet loud clean dirty dry wet light empty full""".split())
 
 
+# hesitations and reaction sounds: said a little drawn out and slower, then a thinking pause
+FILLERS = [(r"u+m+", "Ummm"), (r"u+h+", "Uhh"), (r"h+m+", "Hmmm"), (r"e+r+m+|e+r+", "Errm"), (r"a+h+", "Ahh"),
+           (r"uh[- ]oh", "Uh-oh"), (r"oh no", "Oh no"), (r"phew", "Phew"), (r"whoa+", "Whoa"), (r"o+ps", "Oops")]
+FILLER_RE = re.compile(r"(?<![\w-])(" + "|".join(f for f, _ in FILLERS) + r")(?![\w-])[,.!?…]*", re.I)
+FILLER_GAP, FILLER_SPEED = 0.38, 0.85
+
+
+def _filler_word(w: str) -> str:
+    for pat, say in FILLERS:
+        if re.fullmatch(pat, w, re.I):
+            return say
+    return w
+
+
 def _phrases(t: str):
-    """[(text, gap_after_seconds)]: a breath after every sentence, a short beat after an opener ("Hello," "Right,")."""
+    """[(text, gap_after_seconds, speed_factor)]: a breath after every sentence, a short beat after an opener
+    ("Hello," "Right,"), and a real thinking pause after a hesitation ("Um, is this safe?")."""
     out = []
     for sent in _sentences(t):
         sent = re.sub(r"\b(\w+), (?=(\w+)\b)", lambda m: m.group(1) + (" " if m.group(1).lower() in ADJ and m.group(2).lower() in ADJ else ", "), sent)
+        end_gap = SENT_GAP.get(sent.rstrip()[-1:], 0.24)
+        pos = 0
+        for m in FILLER_RE.finditer(sent):
+            before = sent[pos:m.start()].strip(" ,")
+            if before:
+                out.append((before + ",", 0.14, 1.0))
+            w, punct = _filler_word(m.group(1)), m.group(0)[len(m.group(1)):].strip()
+            hes = w in ("Ummm", "Uhh", "Hmmm", "Errm")
+            mark = punct[-1:] if punct[-1:] in "!?" else ("..." if hes else ",")
+            out.append((w + mark, FILLER_GAP, FILLER_SPEED if hes else 0.95))
+            pos = m.end()
+        sent = sent[pos:].strip(" ,")
+        if not sent:
+            out[-1] = (out[-1][0], max(out[-1][1], end_gap), out[-1][2])
+            continue
+        if pos:
+            sent = sent[:1].upper() + sent[1:] if pos and not out else sent
         m = re.match(rf"^{OPENERS},\s+(.+)$", sent, re.I)
         if m and len(m.group(2).split()) >= 2:
-            out.append((sent[:m.end(1)] + ",", 0.16))
+            out.append((sent[:m.end(1)] + ",", 0.16, 1.0))
             sent = m.group(2)
-        out.append((sent, SENT_GAP.get(sent.rstrip()[-1:], 0.24)))
+        out.append((sent, end_gap, 1.0))
     return out
 
 
@@ -173,8 +206,8 @@ def _kokoro():
         import numpy as np
         parts, words, off = [], [], 0.0
         phrases = _phrases(_speakable(text))
-        for k, (ph, gap) in enumerate(phrases):
-            a, ws = chunk(ph, voice, speed)
+        for k, (ph, gap, sf) in enumerate(phrases):
+            a, ws = chunk(ph, voice, speed * sf)
             a, cut = _trim(a, ws)
             for w in ws:
                 words.append({"start": off + max(0.0, w["start"] - cut), "end": off + max(0.0, w["end"] - cut), "word": w["word"]})
@@ -713,6 +746,15 @@ def cmd_render(a):
          "size_mb": round(video.stat().st_size / 1e6, 1), "thumbnail": (day / "thumbnail.jpg").exists(), "startup_s": r["startup_s"]})
 
 
+# ───────────────────────────── thumb ─────────────────────────────
+def cmd_thumb(a):
+    """Make only the cover image (thumbnail.jpg) from thumbSpec, in a few seconds, to look at it in QA."""
+    day = Path(a.day).resolve()
+    r = browse(day, f"thumb=1&{quality()}", on_thumb=lambda b: (day / "thumbnail.jpg").write_bytes(b), timeout=180)
+    ok = r["ok"] and (day / "thumbnail.jpg").exists()
+    out({"ok": ok, "thumbnail": str(day / "thumbnail.jpg") if ok else "", "errors": r["errors"], "reason": r["reason"]}, 0 if ok else 1)
+
+
 # ───────────────────────────── finish ─────────────────────────────
 def _field(md: str, name: str) -> str:
     m = re.search(rf"^\**{name}:?\**:?\s*(.+)$", md, re.M | re.I)
@@ -743,7 +785,7 @@ def cmd_finish(a):
         if (day / n).exists():
             shutil.copy2(day / n, log / n)
     need = {"analysis": None, "primary_keyword": None, "secondary_keywords": (5, 5), "search_phrases": (10, 10),
-            "related_terms": (5, 5), "title_options": (5, 5), "hashtags": (3, 5), "ig_caption_full": None, "yt_title": None}
+            "related_terms": (5, 5), "title_options": (5, 5), "hashtags": (5, 5), "yt_tags": (15, 25), "ig_caption_full": None, "yt_title": None}
     seo_gaps = [k for k, n in need.items() if not pack.get(k) or (n and not (n[0] <= len(pack.get(k) or []) <= n[1]))]
     out({"ok": True, "title": title, "history_items": len(hist), "fallback_pack": bool(pack.get("fallback")),
          **({"seo_brief_gaps": seo_gaps} if seo_gaps and not pack.get("fallback") else {})})
@@ -752,7 +794,7 @@ def cmd_finish(a):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("voice", "check", "sheets", "render", "finish"):
+    for n in ("voice", "check", "sheets", "render", "thumb", "finish"):
         p = sub.add_parser(n)
         p.add_argument("day")
         if n == "sheets":
@@ -761,7 +803,7 @@ def main():
             p.add_argument("--fps", type=int, default=0)
     a = ap.parse_args()
     try:
-        {"voice": cmd_voice, "check": cmd_check, "sheets": cmd_sheets, "render": cmd_render, "finish": cmd_finish}[a.cmd](a)
+        {"voice": cmd_voice, "check": cmd_check, "sheets": cmd_sheets, "render": cmd_render, "thumb": cmd_thumb, "finish": cmd_finish}[a.cmd](a)
     except SystemExit:
         raise
     except Exception as exc:

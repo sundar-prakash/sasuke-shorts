@@ -9,7 +9,7 @@
 **One-line Why:** <Step 0 one-line why>
 **Loop-closer:** <Step 0 last sentence>
 **Mind-Flip Revelation:** <the fact the viewer learns>
-**ThumbHook:** <2–4 ALL-CAPS WORDS>
+**ThumbHook:** <2–4 ALL-CAPS WORDS: a question or shock the video answers, e.g. WOULD YOU RIDE THIS?; plus the highlight word and the cover moment (visual.md 6a)>
 **World:** <the one connected world, e.g. "a cargo spaceship orbiting Earth + its Mission Control">
 **Sets:** <6–10 named sets, comma separated>
 **Cast:** <each character: role | shirt colour hex | hair/hat | outfit | name tag text>

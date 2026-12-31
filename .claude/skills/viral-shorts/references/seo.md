@@ -58,6 +58,17 @@ How the brief maps onto both platforms:
 - Pick the title a viewer would actually type or tap: plain words, the primary keyword near the start.
 - Keywords come from what is **said or shown** in this video. A word nobody hears or sees in the Reel does not go in.
 
+## Reach rules (on top of the brief: the owner found the first packs "too simple to reach a wider audience")
+1. **Both names, every time.** The audience is in India and worldwide. Use the Indian and the global word for the thing in the keywords, tags, description and caption: lift + elevator, petrol bunk + gas station + petrol pump, flyover + overpass, mobile + phone, torch + flashlight. The **primary keyword uses the name most people search worldwide** ("how an elevator works"); the other name goes in the title options, secondary keywords and the first caption lines.
+2. **Questions people really type.** `search_phrases` are the questions viewers ask Google/YouTube ("why do lifts have two doors", "what happens if an elevator cable snaps"); each hidden detail in the video should match at least one.
+3. **Title = search + curiosity.** Search words first, then a twist: "How Does an Elevator Work? (The Hidden Block)". ≤ 60 visible characters before ` #shorts`. All five options must be different angles (search, curiosity, safety/fear, "you never noticed", challenge).
+4. **YouTube description (5–8 lines, ≤ 1,000 characters):** line 1 hook question with the primary keyword; lines 2–3 what we build and the hidden details, naturally using 3+ secondary keywords and both names; a line "You'll learn: <3 short items>"; a comment question; "Follow @sasuke.explores for a new \"let's build it\" every day."; then 3–5 hashtags (YouTube shows the first three above the title).
+5. **Tags:** 15–25, ≤ 480 characters in total: exact search phrases first, then both regional names, then topic, then format ("lets build it", "how things work", "3d animation").
+6. **Instagram caption:** the first 125 characters show before "more", so the title/hook and the primary keyword go there. Then 3–6 short lines with the hidden details (keywords natural, both names), a **save** prompt ("Save this for your next lift ride"), a **share** prompt ("Send this to the friend who…"), a comment question, then the hashtags. Saves and shares are what push a Reel to new people.
+7. **Hashtags: exactly 5** (Instagram's limit), each with a job: 1 broad niche (#howthingswork), 2 topic (#elevator #lift), 1 field (#engineering / #science), 1 discovery (#didyouknow or #sciencefacts). No #fyp, #viral, #reels or other empty tags.
+8. **Category:** `yt_category_id` "28" (Science & Technology) for build_it and science, "27" (Education) for pure explainers, "24" (Entertainment) for what-if and parody stories.
+9. **Pinned comment:** a question with easy answers that also asks what to build next (comments feed the next topics).
+
 Extra rules for this channel: never spoil the twist or a new movie's ending; no profanity; nothing that uses another creator's brand; light emoji (≤ 3).
 
 ## Output schema (write exactly these keys)
@@ -80,9 +91,10 @@ Extra rules for this channel: never spoil the twist or a new movie's ending; no 
   "yt_tags": ["specific phrases first", "then broader ones"],
   "ig_caption_full": "Recommended title / hook line under 90 characters\n\n2-3 short lines: tease + value\nCTA line\n\n#tag1 #tag2 #tag3 #tag4",
   "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4"],
+  "yt_category_id": "28",
   "pinned_comment": "a question people want to answer",
   "thumb_time": 12.4
 }
 ```
-Counts are checked by `finish`: `secondary_keywords` 5, `search_phrases` 10, `related_terms` 5, `title_options` 5, `hashtags` 3–5.
-Limits: `yt_title` ≤ 100 characters (aim ≤ 70) and ends with ` #shorts`; `yt_tags` 10–18 tags, ≤ 450 characters in total; `ig_caption_full` ≤ 2,200 characters and ends with the 3–5 hashtags; `thumb_time` is the `thumbSpec.time` from scene.html (the Reel cover frame).
+Counts are checked by `finish`: `secondary_keywords` 5, `search_phrases` 10, `related_terms` 5, `title_options` 5, `hashtags` 5, `yt_tags` 15–25.
+Limits: `yt_title` ≤ 100 characters (aim ≤ 70) and ends with ` #shorts`; `yt_tags` 15–25 tags, ≤ 480 characters in total; `ig_caption_full` ≤ 2,200 characters and ends with the 5 hashtags; `thumb_time` is the `thumbSpec.time` from scene.html (the Reel cover frame).

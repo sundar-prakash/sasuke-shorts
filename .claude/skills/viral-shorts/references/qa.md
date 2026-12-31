@@ -17,6 +17,9 @@ Open each sheet with the Read tool. For each tile, check:
 - **Outro**: the last 2–3 s show the LIKE · FOLLOW · SUBSCRIBE @sasuke.explores end card, readable and inside the safe area; missing = high.
 - **Story sync**: compare with `voice_timings.json`; what is on screen matches what is said at that second.
 
+## 2b. Look at the cover once
+`python $S/studio.py thumb DAY` (seconds), then open `DAY/thumbnail.jpg`. It must make a stranger tap: a big, readable 2–4 word hook, a character face fully visible and big with a strong expression, the funny or dangerous thing clearly visible (circled or arrowed), no face under the words or cut by the zoom. If not, fix `thumbSpec` (visual.md 6a) in the same fix pass and make it again. A covered or cut face, or unreadable words, counts as **high**.
+
 Severity:
 - **high**: breaks the video for a viewer: black/blank/void frames, a missing or wrong main character, the camera inside geometry, a frame that contradicts the narration, a character from behind, a face under the captions for more than a second.
 - **medium**: clearly visible but the video survives: a character cut off at the edge, a prop clipping through a body, a floating object, a muddy dark shot, a wrong costume for under a second.

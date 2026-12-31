@@ -586,6 +586,11 @@ export function createRicksStudio(opts = {}) {
     drawTransitionFx(t);
     fx.lastT = t;
 
+    if (options.thumbSpec) {
+      drawThumbOverlay(ctx2d, options.thumbSpec);
+      return;
+    }
+
     // Subtle dead-center watermark
     ctx2d.save();
     ctx2d.font = '700 30px "Montserrat", "Inter", Arial, sans-serif';
@@ -594,11 +599,6 @@ export function createRicksStudio(opts = {}) {
     ctx2d.fillStyle = 'rgba(255, 255, 255, 0.11)';
     ctx2d.fillText(opts.watermark ?? 'sasuke.explores', W * 0.5, H * 0.5);
     ctx2d.restore();
-
-    if (options.thumbSpec) {
-      drawThumbOverlay(ctx2d, options.thumbSpec);
-      return;
-    }
 
     // Reference-style captions: 1–2 words, natural case, heavy white sans with a black outline + soft shadow, ~70% height
     const cap = findCaptionAt(t, captions);
@@ -635,64 +635,106 @@ export function createRicksStudio(opts = {}) {
     }
   }
 
+  // The cover people see before they tap: punch-in on the hero moment, richer colour, huge 2-line hook with the
+  // key word on a tilted yellow sticker, optional red circle / arrow on the hidden detail.
+  // thumbSpec: { headline, time, highlight?: 'WORD', zoom?: 1.25, focus?: [x, y] (0-1 of the frame),
+  //              circle?: [x, y, r] (0-1), arrow?: true | { from: [x, y], to: [x, y] } (0-1), badge?: 'STEP 1',
+  //              textAt?: 'top' | 'bottom' (put the words where there are no faces) }
+  let thumbCanvas = null;
   function drawThumbOverlay(ctx, spec) {
-    const headline = String(spec.headline || 'WAIT FOR THIS!').toUpperCase();
-    const lines = headline.length > 16 ? headline.split(/\s+/).reduce((acc, w) => {
-      if (!acc.length || (acc[acc.length - 1] + ' ' + w).length > 14) acc.push(w);
-      else acc[acc.length - 1] += ' ' + w;
-      return acc;
-    }, []) : [headline];
-
+    if (!thumbCanvas) { thumbCanvas = document.createElement('canvas'); thumbCanvas.width = W; thumbCanvas.height = H; }
+    const tc = thumbCanvas.getContext('2d');
+    tc.clearRect(0, 0, W, H); tc.drawImage(ctx.canvas, 0, 0);
+    // 1. punch-in + colour
+    const zoom = Math.max(1, Math.min(2.2, spec.zoom ?? 1.22));
+    const [fx, fy] = spec.focus ?? [0.5, 0.58];
+    const sw = W / zoom, sh = H / zoom;
+    const sx = Math.max(0, Math.min(W - sw, fx * W - sw / 2)), sy = Math.max(0, Math.min(H - sh, fy * H - sh / 2));
     ctx.save();
-    // Crisp high-contrast red/yellow top banner text + thick outline
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.font = '900 94px Impact, "Arial Black", sans-serif';
-    lines.slice(0, 3).forEach((ln, idx) => {
-      const y = 260 + idx * 106;
-      ctx.shadowColor = 'rgba(0,0,0,0.85)';
-      ctx.shadowBlur = 22;
-      ctx.lineWidth = 18;
-      ctx.strokeStyle = '#09090B';
-      ctx.strokeText(ln, W * 0.5, y);
-      ctx.fillStyle = idx === lines.length - 1 ? '#FACC15' : '#FFFFFF';
-      ctx.fillText(ln, W * 0.5, y);
+    ctx.filter = 'contrast(1.12) saturate(1.38) brightness(1.04)';
+    ctx.drawImage(thumbCanvas, sx, sy, sw, sh, 0, 0, W, H);
+    ctx.filter = 'none';
+    // 2. vignette + a darker top band so the words read on any background
+    const vg = ctx.createRadialGradient(W / 2, H * 0.55, W * 0.35, W / 2, H * 0.55, H * 0.75);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    const atBottom = spec.textAt === 'bottom';
+    const tg = atBottom ? ctx.createLinearGradient(0, H, 0, H * 0.55) : ctx.createLinearGradient(0, 0, 0, H * 0.42);
+    tg.addColorStop(0, 'rgba(0,0,0,0.6)'); tg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = tg; ctx.fillRect(0, atBottom ? H * 0.55 : 0, W, H * 0.45);
+    // 3. red circle on the hidden detail
+    if (spec.circle) {
+      const [cx, cy, r] = spec.circle;
+      const X = (cx * W - sx) * zoom, Y = (cy * H - sy) * zoom, R = r * W * zoom;
+      ctx.lineWidth = 34; ctx.strokeStyle = '#111'; ctx.beginPath(); ctx.arc(X, Y, R, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 20; ctx.strokeStyle = '#FF2D2D'; ctx.beginPath(); ctx.arc(X, Y, R, 0, Math.PI * 2); ctx.stroke();
+    }
+    // 4. arrow
+    if (spec.arrow) {
+      const a = spec.arrow === true ? { from: [0.8, 0.4], to: [0.55, 0.55] } : spec.arrow;
+      const ax = (a.to[0] * W - sx) * zoom, ay = (a.to[1] * H - sy) * zoom;
+      const bx = (a.from[0] * W - sx) * zoom, by = (a.from[1] * H - sy) * zoom;
+      const mx = (ax + bx) / 2 + (by - ay) * 0.25, my = (ay + by) / 2 - (bx - ax) * 0.25;
+      ctx.lineCap = 'round';
+      for (const [w, c] of [[40, '#111'], [24, '#FF2D2D']]) {
+        ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(mx, my, ax, ay); ctx.stroke();
+      }
+      const ang = Math.atan2(ay - my, ax - mx);
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
+      ctx.fillStyle = '#FF2D2D'; ctx.strokeStyle = '#111'; ctx.lineWidth = 10; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(-30, -40); ctx.lineTo(-30, 40); ctx.closePath(); ctx.stroke(); ctx.fill();
+      ctx.restore();
+    }
+    // 5. the hook: max 2 lines, as big as fits; the highlight word's line sits on a tilted yellow sticker
+    const words = String(spec.headline || 'WAIT FOR THIS').toUpperCase().split(/\s+/).filter(Boolean);
+    let lines = [words.join(' ')];
+    if (words.length > 1 && lines[0].length > 10) {
+      let best = null;
+      for (let i = 1; i < words.length; i++) {
+        const l = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+        const score = Math.max(l[0].length, l[1].length);
+        if (!best || score < best.score) best = { l, score };
+      }
+      lines = best.l;
+    }
+    const hi = String(spec.highlight || '').toUpperCase();
+    let hiLine = hi ? lines.findIndex(l => l.includes(hi)) : -1;
+    if (hiLine < 0) hiLine = lines.length - 1;
+    const font = s => `900 ${s}px "Montserrat", "Arial Black", Impact, sans-serif`;
+    let size = 210;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    while (size > 90) { ctx.font = font(size); if (Math.max(...lines.map(l => ctx.measureText(l).width)) <= W * 0.84) break; size -= 6; }
+    let y = (atBottom ? H * 0.80 - (lines.length - 1) * size * 1.28 : H * 0.12) + size * 0.55;
+    lines.forEach((ln, i) => {
+      ctx.save();
+      ctx.font = font(size);
+      if (i === hiLine) {
+        const w = ctx.measureText(ln).width + size * 0.5, h = size * 1.12;
+        ctx.translate(W / 2, y); ctx.rotate(-0.045);
+        ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+        ctx.fillStyle = '#FFD60A';
+        ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 26); ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.lineWidth = 9; ctx.strokeStyle = '#111'; ctx.stroke();
+        ctx.fillStyle = '#111'; ctx.fillText(ln, 0, size * 0.04);
+      } else {
+        ctx.translate(W / 2, y);
+        ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 26;
+        ctx.lineWidth = Math.max(14, size * 0.12); ctx.strokeStyle = '#111'; ctx.strokeText(ln, 0, 0);
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = '#FFFFFF'; ctx.fillText(ln, 0, 0);
+      }
+      ctx.restore();
+      y += size * 1.28;
     });
-
-    if (!spec.arrow) { ctx.restore(); return; }
-    // Optional red arrow (thumbSpec.arrow = true) pointing at the hero prop
-    const ax = spec.arrowToX ?? W * 0.52;
-    const ay = spec.arrowToY ?? H * 0.52;
-    const sx = spec.arrowFromX ?? W * 0.78;
-    const sy = spec.arrowFromY ?? H * 0.34;
-    ctx.strokeStyle = '#181414';
-    ctx.lineWidth = 26;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.quadraticCurveTo(sx - 40, ay - 60, ax, ay);
-    ctx.stroke();
-    ctx.strokeStyle = '#EF4444';
-    ctx.lineWidth = 16;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.quadraticCurveTo(sx - 40, ay - 60, ax, ay);
-    ctx.stroke();
-
-    const ang = Math.atan2(ay - (ay - 60), ax - (sx - 40));
-    ctx.translate(ax, ay);
-    ctx.rotate(ang);
-    ctx.fillStyle = '#EF4444';
-    ctx.strokeStyle = '#181414';
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(22, 0);
-    ctx.lineTo(-28, -26);
-    ctx.lineTo(-28, 26);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    // 6. optional small red tag ("STEP 1", "PART 2", "SAFE?")
+    if (spec.badge) {
+      ctx.font = font(64); const bw = ctx.measureText(String(spec.badge).toUpperCase()).width + 60;
+      ctx.save(); ctx.translate(W * 0.06 + bw / 2, y + 30); ctx.rotate(-0.06);
+      ctx.fillStyle = '#FF2D2D'; ctx.beginPath(); ctx.roundRect(-bw / 2, -50, bw, 100, 18); ctx.fill();
+      ctx.lineWidth = 7; ctx.strokeStyle = '#111'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillText(String(spec.badge).toUpperCase(), 0, 4); ctx.restore();
+    }
     ctx.restore();
   }
 
