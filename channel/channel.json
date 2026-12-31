@@ -20,7 +20,7 @@
   "sfx_duck": 0.35,
   "fps": 24,
   "crf": 23,
-  "render_quality": "full",
+  "render_quality": "cpu",
   "qa_fps": 3,
   "youtube_privacy": "public",
   "default_hashtags": [
