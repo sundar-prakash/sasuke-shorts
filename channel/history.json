@@ -27,5 +27,21 @@
   "category": "explanation",
   "yt_title": "Why Fireworks Have Different Colors #shorts",
   "duration": 58.517
+ },
+ {
+  "date": "2026-12-31",
+  "title": "How to Build a Petrol Bunk (Starting From a Hole)",
+  "hook": "If you dig a hole and pour in petrol, you've built a petrol bunk.",
+  "why": "Every odd part at a petrol bunk is there because petrol leaks, burns or spills without it.",
+  "category": "build_it",
+  "yt_title": "How a Petrol Bunk Works (Starting From a Hole) #shorts",
+  "duration": 58.876,
+  "youtube": {
+   "id": "9CmN20VcduI",
+   "url": "https://youtube.com/shorts/9CmN20VcduI",
+   "privacy": "public",
+   "at": 1798694227,
+   "pinned_comment_suggestion": "Which part did you not know about: the double tank, the metal net, the air hole or the pop-apart hose?"
+  }
  }
 ]
