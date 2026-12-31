@@ -139,6 +139,7 @@ jobs:
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          GITHUB_TOKEN: ${{ github.token }}   # only to stage the video at a public URL for Instagram to fetch
         run: python $S/publish.py instagram "$DAY"
 
       - name: Save channel history

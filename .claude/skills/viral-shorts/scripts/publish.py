@@ -137,6 +137,62 @@ def graph(method, path, **kw):
     return data
 
 
+def gh_host(video: Path, name: str):
+    """Put the video at a public URL (a GitHub release asset of this public repo) so Instagram can fetch it.
+    Returns (url, cleanup) or (None, noop) when not running in GitHub Actions."""
+    tok, repo = os.environ.get("GITHUB_TOKEN", ""), os.environ.get("GITHUB_REPOSITORY", "")
+    if not (tok and repo):
+        return None, lambda: None
+    api, h = f"https://api.github.com/repos/{repo}", {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"}
+    r = requests.get(f"{api}/releases/tags/ig-media", headers=h, timeout=60)
+    if r.status_code == 404:
+        r = requests.post(f"{api}/releases", headers=h, timeout=60, json={
+            "tag_name": "ig-media", "name": "Instagram upload staging", "prerelease": True,
+            "body": "Temporary copies of videos while Instagram fetches them. Each file is deleted right after."})
+    r.raise_for_status()
+    rel = r.json()
+    for old in rel.get("assets", []):
+        if old["name"] == name:
+            requests.delete(f"{api}/releases/assets/{old['id']}", headers=h, timeout=60)
+    with open(video, "rb") as fh:
+        up = requests.post(rel["upload_url"].split("{")[0], params={"name": name}, data=fh, timeout=900,
+                           headers={**h, "Content-Type": "video/mp4", "Content-Length": str(video.stat().st_size)})
+    up.raise_for_status()
+    asset = up.json()
+    return asset["browser_download_url"], lambda: requests.delete(f"{api}/releases/assets/{asset['id']}", headers=h, timeout=60)
+
+
+def ig_container(uid, token, pk, video: Path, method: str, url: str = ""):
+    params = {"media_type": "REELS", "caption": str(pk.get("ig_caption_full", ""))[:2200],
+              "share_to_feed": "true", "access_token": token}
+    if pk.get("thumb_time"):
+        params["thumb_offset"] = str(int(float(pk["thumb_time"]) * 1000))
+    if method == "url":
+        params["video_url"] = url
+        return graph("POST", f"{uid}/media", params=params)["id"]
+    params["upload_type"] = "resumable"
+    cont = graph("POST", f"{uid}/media", params=params)
+    cid = cont["id"]
+    data = video.read_bytes()
+    up = requests.post(cont.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{GRAPH_VER}/{cid}", data=data, timeout=900,
+                       headers={"Authorization": f"OAuth {token}", "offset": "0", "file_size": str(len(data)),
+                                "Content-Type": "application/octet-stream"})
+    if up.status_code >= 400:
+        raise RuntimeError(f"upload failed {up.status_code}: {up.text[:300]}")
+    return cid
+
+
+def ig_wait(cid, token):
+    for _ in range(60):                      # up to ~10 minutes of processing
+        st = graph("GET", cid, params={"fields": "status_code,status", "access_token": token})
+        if st.get("status_code") == "FINISHED":
+            return
+        if st.get("status_code") in ("ERROR", "EXPIRED"):
+            raise RuntimeError(f"processing {st.get('status_code')}: {st.get('status', '')}")
+        time.sleep(10)
+    raise RuntimeError("still processing after 10 minutes")
+
+
 def cmd_instagram(a):
     day = Path(a.day).resolve()
     if published(day, "instagram").get("id"):
@@ -146,28 +202,30 @@ def cmd_instagram(a):
         out({"ok": True, "skipped": "Instagram not connected yet"})
     token, uid = v
     pk = load(day / "upload_pack.json", {}) or {}
-    params = {"media_type": "REELS", "upload_type": "resumable", "caption": str(pk.get("ig_caption_full", ""))[:2200],
-              "share_to_feed": "true", "access_token": token}
-    if pk.get("thumb_time"):
-        params["thumb_offset"] = str(int(float(pk["thumb_time"]) * 1000))
-    cont = graph("POST", f"{uid}/media", params=params)
-    cid = cont["id"]
     video = day / "video.mp4"
-    with open(video, "rb") as fh:
-        up = requests.post(cont.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{GRAPH_VER}/{cid}",
-                           headers={"Authorization": f"OAuth {token}", "offset": "0", "file_size": str(video.stat().st_size)}, data=fh, timeout=900)
-    if up.status_code >= 400:
-        out({"ok": False, "error": f"Instagram upload failed {up.status_code}: {up.text[:300]}"}, 1)
-    status = ""
-    for _ in range(60):                      # up to ~10 minutes of processing
-        status = graph("GET", cid, params={"fields": "status_code", "access_token": token}).get("status_code", "")
-        if status == "FINISHED":
-            break
-        if status in ("ERROR", "EXPIRED"):
-            out({"ok": False, "error": f"Instagram processing {status}"}, 1)
-        time.sleep(10)
-    if status != "FINISHED":
-        out({"ok": False, "error": "Instagram still processing after 10 minutes"}, 1)
+    errors, cid = [], None
+    url, cleanup = None, lambda: None
+    try:
+        url, cleanup = gh_host(video, f"{day.name}-{int(time.time())}.mp4")
+    except Exception as e:
+        errors.append(f"hosting: {e}")
+    try:
+        # Instagram fetching the file from a public URL is the most reliable path; direct upload is the backup.
+        for method in (["url"] if url else []) + ["resumable"]:
+            try:
+                cid = ig_container(uid, token, pk, video, method, url or "")
+                ig_wait(cid, token)
+                break
+            except Exception as e:
+                errors.append(f"{method}: {e}")
+                cid = None
+    finally:
+        try:
+            cleanup()
+        except Exception:
+            pass
+    if not cid:
+        out({"ok": False, "error": "Instagram failed: " + " | ".join(errors)[:900]}, 1)
     mid = graph("POST", f"{uid}/media_publish", params={"creation_id": cid, "access_token": token})["id"]
     link = ""
     try:
@@ -176,7 +234,7 @@ def cmd_instagram(a):
         pass
     info = {"id": mid, "url": link, "at": int(time.time())}
     record(day, "instagram", info)
-    out({"ok": True, **info})
+    out({"ok": True, **info, **({"notes": errors} if errors else {})})
 
 
 # ───────────── Stats for the weekly review ─────────────
