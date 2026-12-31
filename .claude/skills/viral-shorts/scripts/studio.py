@@ -63,6 +63,70 @@ def load(p: Path, default=None):
         return default
 
 
+# ── narration clean-up: what the script writes vs what the voice engine can say clearly ──
+SENT_GAP = {".": 0.26, "!": 0.28, "?": 0.32}       # seconds of silence after a sentence (before speed)
+ACRONYMS = {"ATM", "LPG", "CNG", "TV", "OK", "USA", "UK", "UPI", "ISRO", "NASA", "GPS", "LED", "USB", "AC", "DC",
+            "CCTV", "PIN", "SIM", "PVC", "CO2", "DNA", "AI", "IPL", "BMW", "SOS", "RBI", "SBI", "UV", "WiFi"}
+
+
+def _speakable(text: str) -> str:
+    t = str(text).strip()
+    t = re.sub(r"\s*(\.\.\.+|…)\s*(?=\S)", ", ", t)          # "tall... thin" -> "tall, thin" (no long hole)
+    t = re.sub(r"\s*(\.\.\.+|…)\s*$", ".", t)
+    t = re.sub(r"\s*[\u2014\u2013]\s*|\s+-\s+", ", ", t)    # dashes -> comma
+    t = re.sub(r",\s*([.!?])", r"\1", t)
+    t = re.sub(r"([!?.]){2,}", r"\1", t)
+    # ALL-CAPS words get shouted stress on every word ("RIGHT. NOBODY. CAN") -> normal case; real acronyms stay
+    def caps(m):
+        w = m.group(0)
+        return w if w in ACRONYMS or not re.search(r"[AEIOUY]", w) else w.lower()
+    t = re.sub(r"\b[A-Z][A-Z']+\b", caps, t)
+    # one-word staccato sentences ("Where. Is. My. Petrol?") -> one normal sentence
+    sents = re.split(r"(?<=[.!?])\s+", t)
+    outp, run = [], []
+    def flush():
+        if len(run) >= 2:
+            joined = " ".join(x.rstrip(".!?") for x in run) + run[-1][-1:]
+            outp.append(joined[:1].upper() + joined[1:].lower() if all(len(x.split()) == 1 for x in run) else joined)
+        else:
+            outp.extend(run)
+        run.clear()
+    for sn in sents:
+        if len(sn.split()) == 1 and sn[-1:] in ".!?" and sn.rstrip(".!?").lower() not in ("hello", "hi", "hey", "yes", "no", "wow", "oops", "boom", "right", "okay", "ok", "so", "stop", "wait"):
+            run.append(sn)
+        else:
+            flush()
+            outp.append(sn)
+    flush()
+    t = " ".join(x for x in outp if x)
+    # first letter of each sentence capital (the lowering above may have left "nobody can...")
+    t = re.sub(r"([.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
+    return t
+
+
+OPENERS = r"(hello|hi|hey|right|actually|so|okay|ok|wait|oh|well|now|look|yes|no|wow|oops|listen|fine|great|boom|see|nope|yep|first|next|then|finally|congratulations)"
+ADJ = set("""tall thin big small long short little old new hot cold thick heavy strong round flat dark bright tiny huge deep wide
+narrow soft hard smooth shiny sharp tough cheap simple clever quick slow quiet loud clean dirty dry wet light empty full""".split())
+
+
+def _phrases(t: str):
+    """[(text, gap_after_seconds)]: a breath after every sentence, a short beat after an opener ("Hello," "Right,")."""
+    out = []
+    for sent in _sentences(t):
+        sent = re.sub(r"\b(\w+), (?=(\w+)\b)", lambda m: m.group(1) + (" " if m.group(1).lower() in ADJ and m.group(2).lower() in ADJ else ", "), sent)
+        m = re.match(rf"^{OPENERS},\s+(.+)$", sent, re.I)
+        if m and len(m.group(2).split()) >= 2:
+            out.append((sent[:m.end(1)] + ",", 0.16))
+            sent = m.group(2)
+        out.append((sent, SENT_GAP.get(sent.rstrip()[-1:], 0.24)))
+    return out
+
+
+def _sentences(t: str):
+    out = [x.strip() for x in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'])", t) if x.strip()]
+    return out or [t]
+
+
 # ───────────────────────────── voice ─────────────────────────────
 def _kokoro():
     import torch  # noqa: F401  (imported here so `check`/`render` never pay for it)
@@ -70,7 +134,7 @@ def _kokoro():
     model = KModel(repo_id="hexgrad/Kokoro-82M").eval()
     pipes = {}
 
-    def say(text: str, voice: str, speed: float):
+    def chunk(text: str, voice: str, speed: float):
         import numpy as np
         import torch
         import zlib
@@ -102,6 +166,25 @@ def _kokoro():
         if not chunks:
             raise RuntimeError(f"Kokoro produced no audio for: {text[:60]}")
         return np.concatenate(chunks), words
+
+    def say(text: str, voice: str, speed: float):
+        """Speak sentence by sentence with a real, fixed gap after each full stop / question / exclamation,
+        so "...bunk. Actually" never runs together and "..." / dashes never make odd long holes."""
+        import numpy as np
+        parts, words, off = [], [], 0.0
+        phrases = _phrases(_speakable(text))
+        for k, (ph, gap) in enumerate(phrases):
+            a, ws = chunk(ph, voice, speed)
+            a, cut = _trim(a, ws)
+            for w in ws:
+                words.append({"start": off + max(0.0, w["start"] - cut), "end": off + max(0.0, w["end"] - cut), "word": w["word"]})
+            parts.append(a)
+            off += len(a) / SR
+            if k < len(phrases) - 1:
+                g = gap / max(0.8, speed)
+                parts.append(np.zeros(int(SR * g), dtype="float32"))
+                off += int(SR * g) / SR
+        return np.concatenate(parts), words
     return say
 
 
@@ -306,6 +389,8 @@ def cmd_voice(a):
         cursor += dur
         if i < len(segs) - 1:
             pause = max(0, min(800, int(s.get("pause_ms", 200)))) / 1000
+            if str(s["text"]).strip()[-1:] in ".!?":       # a finished sentence always gets a hearable gap
+                pause = max(pause, 0.22)
             parts.append(np.zeros(int(SR * pause), dtype="float32"))
             cursor += int(SR * pause) / SR
     voice_track = np.concatenate(parts).astype("float64")

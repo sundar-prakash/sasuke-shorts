@@ -59,5 +59,11 @@ Every scene must make sense to an adult who knows the real world. Before locking
 3. `segments.json`: `[{"speaker":"narrator"|"<role>","voice":"narrator"|"male2"|"male3"|"female1"|"female2","text":"…","pause_ms":200}]`.
    One segment per sentence. Character lines get their own segment and voice. `pause_ms` is 80–250 normally, 300–500 after the hook and 600–800 on the line before "But how…?".
    Write words the way they are said ("ten" not "10", "Doctor" not "Dr."); the voice engine reads text literally.
+   **Write for the ear (the voice engine is a robot reading punctuation):**
+   - No ALL-CAPS for emphasis ("RIGHT. NOBODY CAN" comes out shouted and blurred). Emphasis goes in the captions and visuals; the text stays normal case. Only real acronyms (ATM, LPG) are capitals.
+   - No word-by-word drama ("Where. Is. My. Petrol?"). Write the normal sentence: "Where is my petrol?"
+   - No "…" or "—" inside a line (they make long, odd gaps: "tall……thin pipe"). Use a comma, or end the sentence.
+   - Two sentences in one segment are fine; the engine puts a real breath after every full stop. A character's exclamation ("Hello?") is its own short segment with `pause_ms` 200+.
+   - Read each line aloud in your head at speaking speed: if a listener could hear two words as one ("bunk-actually"), split the sentence or add a comma.
 4. `sfx.json`: `[{"t":seconds,"type":"pop|ping|slap|skitter|electric|buzz|boom|pin|whoosh|silence","gain":0.04-0.15,"duration":s}]`.
    **The voice is the star; sound effects are seasoning.** 6–10 cues for the whole video, only on story moments (the act, the strange consequence, a comic reaction, the reveal). No sound on ordinary cuts, `whoosh` max 2, no cue during the hook line, cues at least 2 s apart. Add one `silence` (0.6–0.8 s) in the pause before "But how…?". You do not know exact timings until the voice runs, so estimate from ~3.4 words a second; the mixer thins and ducks cues automatically, and you can fine-tune `t` against `voice_timings.json` afterwards (re-run voice only if you changed sfx.json and the duration is fine; it is cheap).
