@@ -742,7 +742,11 @@ def cmd_finish(a):
     for n in ("prompt.md", "script.md", "qa_report.md", "upload_pack.json", "audio.json"):
         if (day / n).exists():
             shutil.copy2(day / n, log / n)
-    out({"ok": True, "title": title, "history_items": len(hist), "fallback_pack": bool(pack.get("fallback"))})
+    need = {"analysis": None, "primary_keyword": None, "secondary_keywords": (5, 5), "search_phrases": (10, 10),
+            "related_terms": (5, 5), "title_options": (5, 5), "hashtags": (3, 5), "ig_caption_full": None, "yt_title": None}
+    seo_gaps = [k for k, n in need.items() if not pack.get(k) or (n and not (n[0] <= len(pack.get(k) or []) <= n[1]))]
+    out({"ok": True, "title": title, "history_items": len(hist), "fallback_pack": bool(pack.get("fallback")),
+         **({"seo_brief_gaps": seo_gaps} if seo_gaps and not pack.get("fallback") else {})})
 
 
 def main():

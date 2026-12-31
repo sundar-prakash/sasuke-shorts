@@ -28,7 +28,7 @@ Follow `references/qa.md` exactly. In short:
 1. `python $S/studio.py sheets DAY`: about 20 contact sheets at 3 frames per second, each tile labelled with its second.
 2. Look at every sheet once. Write `DAY/qa_report.md` with each problem, the second(s) where it appears and the fix.
 3. If there are high or medium problems, fix them in `scene.html` in one pass, run `check`, then `sheets DAY --times <flagged seconds>` and look once more. Never start a third round: anything left goes in the report as "known".
-4. Write `DAY/upload_pack.json` following `references/seo.md`.
+4. Write `DAY/upload_pack.json`: run the owner's full SEO brief in `references/seo.md` (all six steps, verbatim, with the real script) and store every step's result in the pack.
 
 The workflow renders, publishes and logs the video after this phase. Do not render the full video yourself.
 

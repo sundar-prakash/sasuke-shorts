@@ -1,32 +1,88 @@
 # SEO upload pack (`DAY/upload_pack.json`)
 
-Do the channel owner's SEO analysis below in your head (it is their standing brief), using `channel/channel.json` → `audience` and `niche`, and the spoken script (`segments.json` text). Then write only the JSON file; no separate report.
+Run the channel owner's SEO brief below **in full, every step**, for this video. Fill its three blanks from the files:
+- target audience → `channel/channel.json` → `audience`
+- content niche → `channel/channel.json` → `niche` (plus this video's format: build_it / what-if / science)
+- video script → the spoken text of `DAY/segments.json` (all segments, in order), plus the words shown on screen (signs, labels, end card) in `scene.html`
 
-## The owner's brief (apply it to this video)
-Act as an expert Instagram SEO strategist and content marketing specialist. Help Instagram and YouTube understand what this Reel is about, so the right audience discovers it.
-1. **Video analysis**: main topic, primary subject or niche, target audience, the main value, important words and phrases spoken or shown.
-2. **SEO keywords**: 1 primary keyword, 5 secondary keywords, 10 long-tail search phrases, 5 related search terms the audience might use. Base them on the actual video content; no irrelevant or merely popular keywords.
-3. **Title**: SEO-friendly, includes the primary keyword naturally, clear and interesting, relevant, no keyword stuffing or clickbait.
-4. **Caption**: starts with an attention-grabbing hook, has the primary keyword naturally in the opening lines, uses secondary keywords naturally, explains the value, includes a relevant CTA, conversational and easy to read, no unnatural repetition.
-5. **Hashtags**: 3–5 highly relevant hashtags; no random or unrelated ones.
-Prioritise relevance over quantity. Never invent keywords unrelated to the video. Never promise viral reach.
+Write the result of every step into `DAY/upload_pack.json` (schema below): step 1 goes in `analysis`, step 2 in the keyword keys, step 3 in `title_options` (all five) and the chosen `yt_title`, step 4 in `ig_caption_full` (and the YouTube description from the same thinking), step 5 in `hashtags`. No separate report.
+
+## The owner's brief (verbatim; do not shorten it)
+> Act as an expert Instagram SEO strategist and content marketing specialist. I am pasting the script of my Instagram Reel below. Analyse the script carefully and help me optimise it for Instagram search and discoverability.
+>
+> MY OBJECTIVE: I want Instagram to better understand what my Reel is about and help the right audience discover my content.
+>
+> STEP 1 – VIDEO ANALYSIS. Identify:
+> - Main topic of the video.
+> - Primary subject or niche.
+> - Target audience.
+> - Main problem or value addressed.
+> - Important words, phrases and concepts spoken or shown in the video.
+>
+> STEP 2 – SEO KEYWORDS. Generate:
+> - 1 primary keyword.
+> - 5 secondary keywords.
+> - 10 relevant long-tail search phrases.
+> - 5 related search terms that my target audience might use.
+> Choose keywords based on the actual video content. Avoid irrelevant or unnecessarily popular keywords.
+>
+> STEP 3 – INSTAGRAM REEL TITLE. Create 5 SEO-friendly Reel titles. Requirements:
+> - Include the primary keyword naturally.
+> - Make the title clear and interesting.
+> - Keep it relevant to the video's actual topic.
+> - Avoid keyword stuffing and clickbait.
+>
+> STEP 4 – INSTAGRAM CAPTION. Write an engaging, SEO-friendly Instagram caption. Requirements:
+> - Start with an attention-grabbing hook.
+> - Include the primary keyword naturally in the opening lines.
+> - Use relevant secondary keywords naturally.
+> - Explain the value of the video.
+> - Include a relevant CTA.
+> - Make it conversational and easy to read.
+> - Avoid repeating keywords unnaturally.
+>
+> STEP 5 – HASHTAGS. Suggest 3–5 highly relevant hashtags based on the topic and audience. Do not add random or unrelated hashtags.
+>
+> STEP 6 – FINAL SEO PACKAGE. Present the final result in this format: 1. Primary keyword 2. Secondary keywords 3. Search phrases 4. Recommended Reel title 5. Ready-to-copy Instagram caption 6. Relevant hashtags
+>
+> IMPORTANT:
+> - Prioritise relevance over keyword quantity.
+> - Do not invent keywords unrelated to the video.
+> - Do not guarantee viral reach or rankings.
+> - Make all recommendations specific to this Reel.
+>
+> My target audience is: [audience]  My content niche is: [niche]  My video script: [script]
+
+How the brief maps onto both platforms:
+- The **recommended Reel title** (one of the five) is the YouTube title (`yt_title` + ` #shorts`) and also the **first line of the Instagram caption** (Instagram has no title box; its first line is what search and viewers read).
+- Pick the title a viewer would actually type or tap: plain words, the primary keyword near the start.
+- Keywords come from what is **said or shown** in this video. A word nobody hears or sees in the Reel does not go in.
 
 Extra rules for this channel: never spoil the twist or a new movie's ending; no profanity; nothing that uses another creator's brand; light emoji (≤ 3).
 
 ## Output schema (write exactly these keys)
 ```json
 {
+  "analysis": {
+    "main_topic": "what happens to the petrol from the underground tank to your car",
+    "niche": "how-things-work explainer (build it step by step)",
+    "audience": "curious 13-30 year-olds who pass a petrol bunk every day",
+    "value": "the hidden safety parts nobody notices: double tank, vent net, auto-stop nozzle, breakaway hose",
+    "key_terms": ["petrol bunk", "underground tank", "vent pipe", "nozzle click", "breakaway hose"]
+  },
   "primary_keyword": "iron man survived endgame",
   "secondary_keywords": ["...", "...", "...", "...", "..."],
   "search_phrases": ["10 long-tail phrases"],
   "related_terms": ["5 terms"],
+  "title_options": ["5 titles from step 3, best first"],
   "yt_title": "What If Iron Man Survived Endgame? #shorts",
   "yt_description": "Line 1: hook question with the primary keyword.\nLine 2: one-sentence premise, no spoiler.\nLine 3: Follow for a new animated what-if every day.\n\n#ironman #marvel #whatif",
   "yt_tags": ["specific phrases first", "then broader ones"],
-  "ig_caption_full": "Hook line under 90 characters\n\n2-3 short lines: tease + value\nCTA line\n\n#tag1 #tag2 #tag3 #tag4",
+  "ig_caption_full": "Recommended title / hook line under 90 characters\n\n2-3 short lines: tease + value\nCTA line\n\n#tag1 #tag2 #tag3 #tag4",
   "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4"],
   "pinned_comment": "a question people want to answer",
   "thumb_time": 12.4
 }
 ```
+Counts are checked by `finish`: `secondary_keywords` 5, `search_phrases` 10, `related_terms` 5, `title_options` 5, `hashtags` 3–5.
 Limits: `yt_title` ≤ 100 characters (aim ≤ 70) and ends with ` #shorts`; `yt_tags` 10–18 tags, ≤ 450 characters in total; `ig_caption_full` ≤ 2,200 characters and ends with the 3–5 hashtags; `thumb_time` is the `thumbSpec.time` from scene.html (the Reel cover frame).
