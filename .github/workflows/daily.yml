@@ -1,8 +1,10 @@
-# Manual only (cloud rendering has no GPU and is too slow at full quality).
-# The daily video is made on the Mac by scripts/local_daily.sh, which publishes through publish.yml.
-name: Daily Short (manual, cloud)
+# Makes, checks, renders (on a Modal cloud GPU) and publishes one Short every day.
+# GitHub runner: Claude writes and checks the video (~45 min, free on a public repo). Modal T4 GPU: render (~5 min).
+name: Daily Short
 
 on:
+  schedule:
+    - cron: "17 12 * * *"        # 12:17 UTC = 17:47 IST
   workflow_dispatch:
     inputs:
       title:
@@ -77,20 +79,31 @@ jobs:
       - name: Claude checks every frame and writes the upload pack
         if: steps.day.outputs.skip != 'true'
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 40
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           claude -p "Use the viral-shorts skill. Run phase qa for DAY=$DAY. This run is unattended: never ask questions, decide and finish." \
             --model sonnet --effort medium --dangerously-skip-permissions --output-format text 2>&1 | tee "$DAY/claude_qa.log" | tail -30
 
-      - name: Render the video
+      - name: Render the video on the cloud GPU (Modal)
         if: steps.day.outputs.skip != 'true'
-        timeout-minutes: 75
+        timeout-minutes: 40
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
         run: |
           # if the QA fix broke the scene, ship the version that passed after phase 1
           python $S/studio.py check "$DAY" > /dev/null || cp "$DAY/scene.make.html" "$DAY/scene.html"
-          python $S/studio.py render "$DAY"
+          pip install -q modal
+          if python cloud/render_remote.py "$DAY" full; then echo "rendered on GPU"; else
+            echo "::warning::GPU render failed; rendering a lighter version on this runner instead"
+            python - <<'PY'
+          import json; p='channel/channel.json'; c=json.load(open(p)); c['render_quality']='cpu'; json.dump(c, open(p,'w'), indent=2)
+          PY
+            python $S/studio.py render "$DAY"
+            git checkout channel/channel.json
+          fi
           python $S/studio.py finish "$DAY"
 
       - name: Keep the video for 3 days (download it from this run's page)

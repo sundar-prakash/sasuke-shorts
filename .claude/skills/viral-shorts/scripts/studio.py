@@ -454,11 +454,13 @@ def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, i
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     flags = ["--headless=new", "--window-size=1080,1920", "--hide-scrollbars", "--mute-audio", "--ignore-gpu-blocklist", "--enable-webgl"]
-    if platform.system() == "Linux" or os.environ.get("STUDIO_SOFTGL"):   # CI runners have no GPU: SwiftShader software WebGL
+    if os.environ.get("STUDIO_GL_FLAGS"):          # cloud GPU (Modal): real GPU WebGL, flags chosen by the caller
+        flags += os.environ["STUDIO_GL_FLAGS"].split()
+    elif platform.system() == "Linux" or os.environ.get("STUDIO_SOFTGL"):   # CI runners have no GPU: SwiftShader software WebGL
         flags += ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"]
     (day / "qa").mkdir(exist_ok=True)
     clog = open(day / "qa" / "chrome.log", "w")
-    with tempfile.TemporaryDirectory(prefix="studio_chrome_") as prof:
+    with tempfile.TemporaryDirectory(prefix="studio_chrome_", ignore_cleanup_errors=True) as prof:
         proc = subprocess.Popen([chrome_bin(), *flags, f"--user-data-dir={prof}", f"http://127.0.0.1:{port}/?port={port}&{query}"],
                                 stdout=subprocess.DEVNULL, stderr=clog)
         t0 = time.time()
