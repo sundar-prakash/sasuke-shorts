@@ -56,6 +56,8 @@ onUpdate(t) {
 
 ## 0b. The real-world look (required: this is what stops it looking cheap)
 
+**Where pictures come from:** only the 3D scene itself, built in code, plus the bundled free (CC0) asset pack in `assets/` (photo skies, photo-scanned textures, scanned props). Never download pictures from Google or other sites (copyright strikes) and never use AI-generated images. Use an asset only when it fits the topic; if nothing in the pack fits, model the thing from shapes or leave it out.
+
 The owner rejected flat, hand-coloured worlds as "cheap graphics". Every scene is built from the CC0 asset pack (real photographed sky, photo-scanned textures, scanned 3D props); hand-coded shapes are only for things the pack does not have. The characters stay flat 2D stick figures: rich real world + simple characters is the channel's look. Study `references/example_build_site.html` (a short scene that the owner approved): it shows all of this in ~330 lines.
 
 - **Light = a real sky image.** `await useHDRI(studio, name, { intensity: 0.9, rotation })` once per set (call it again in `onEnter` only when the set's sky changes). It lights everything, gives real reflections and becomes the background. Then keep one sun for crisp shadows: `lightRig.setPreset(...)`, then set `lightRig.hemi.intensity ≈ 0.25`, `lightRig.key` warm and strong (≈3), placed so shadows fall towards the camera side. HDRIs: `kloofendal_48d_partly_cloudy_puresky`, `venice_sunset`, `potsdamer_platz`, `satara_night`, `brown_photostudio_02`, `small_empty_room_3` (sky/sunset/city-day/night/studio/interior).

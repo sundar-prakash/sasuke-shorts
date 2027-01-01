@@ -16,6 +16,7 @@ Open each sheet with the Read tool. For each tile, check:
 - **Real-life logic**: nothing unsafe or impossible shown as normal (story.md, Real-life logic). A logic break that the picture alone can fix is high.
 - **Outro**: the last 2–3 s show the LIKE · FOLLOW · SUBSCRIBE @sasuke.explores end card, readable and inside the safe area; missing = high.
 - **Story sync**: compare with `voice_timings.json`; what is on screen matches what is said at that second.
+- **Relevance**: every object, texture, sky and label on screen belongs to the topic and the line being said (a kitchen for a kettle, not a random city; a real-looking part, not a shape that means nothing). Anything that doesn't fit is removed, not kept as decoration: an empty but clean background beats a wrong one. Irrelevant = high.
 
 ## 2b. Look at the cover once
 `python $S/studio.py thumb DAY` (seconds), then open `DAY/thumbnail.jpg`. It must make a stranger tap: a big, readable 2–4 word hook, a character face fully visible and big with a strong expression, the funny or dangerous thing clearly visible (circled or arrowed), no face under the words or cut by the zoom. If not, fix `thumbSpec` (visual.md 6a) in the same fix pass and make it again. A covered or cut face, or unreadable words, counts as **high**.
