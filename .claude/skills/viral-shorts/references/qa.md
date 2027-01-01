@@ -16,7 +16,7 @@ Open each sheet with the Read tool. For each tile, check:
 - **Real-life logic**: nothing unsafe or impossible shown as normal (story.md, Real-life logic). A logic break that the picture alone can fix is high.
 - **Outro**: the last 2–3 s show the LIKE · FOLLOW · SUBSCRIBE @sasuke.explores end card, readable and inside the safe area; missing = high.
 - **Story sync**: compare with `voice_timings.json`; what is on screen matches what is said at that second.
-- **Easter egg**: the Kuro cameo from the `**Easter egg:**` line is on screen for 1–2 s, recognisable, and not covering a key part or number (missing = medium).
+- **Easter egg**: the Sasuke cameo from the `**Easter egg:**` line is on screen for **2–3 s** (after t = 3 s), clearly visible and whole in frame, funny and non-disturbing, not repeating a gag from the last 10 videos, and not covering a key part, number, or caption (**missing = high**, clipped/tiny/hard to spot = **medium**).
 - **Brightness and wind**: no grey, muddy or hazy frames; wind lines thin and see-through, never hiding the machine (medium).
 - **Relevance**: every object, texture, sky and label on screen belongs to the topic and the line being said (a kitchen for a kettle, not a random city; a real-looking part, not a shape that means nothing). Anything that doesn't fit is removed, not kept as decoration: an empty but clean background beats a wrong one. Irrelevant = high.
 

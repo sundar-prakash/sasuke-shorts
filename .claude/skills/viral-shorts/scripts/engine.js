@@ -1048,7 +1048,7 @@ export function createCharacter3D(cfg = {}) {
   const rawCol = new THREE.Color(cfg.shirtColor ?? '#F2C230');
   const hsl = {};
   rawCol.getHSL(hsl);
-  if (hsl.l < 0.38) rawCol.setHSL(hsl.h, Math.max(0.5, hsl.s), 0.5);
+  if (!cfg.keepShirtColor && hsl.l < 0.38) rawCol.setHSL(hsl.h, Math.max(0.5, hsl.s), 0.5);
   const legacyHair = { messy: 'messy', spiky: 'spiky', bob: 'bob' };
   const state = {
     expr: 'NEUTRAL',
@@ -1124,6 +1124,70 @@ export function createCharacter3D(cfg = {}) {
   }
 
   function drawLegs() {
+    if (state.outfit === 'shinobi') {
+      // Full cartoon shinobi legs: white shorts, thigh pouch, bare knee, white shin wraps & navy sandals
+      for (const side of [-1, 1]) {
+        const leg = side < 0 ? state.lLeg : state.rLeg;
+        const sx = cx + side * hipDX;
+        const tx = cx + side * footDX + leg[0] * (LEG_SEG * 2);
+        const ty = Math.min(footY, footY + leg[1] * (LEG_SEG * 2));
+        const p = limbPath(sx, hipY, tx, ty, LEG_SEG, LEG_SEG, side < 0 ? 1 : -1);
+
+        // helper to interpolate along quadratic leg curve
+        const qPt = (u) => {
+          const m = 1 - u;
+          return [
+            m * m * sx + 2 * m * u * p.qx + u * u * p.tx,
+            m * m * hipY + 2 * m * u * p.qy + u * u * p.ty,
+          ];
+        };
+        const segStroke = (u0, u1, w, col, outline = true) => {
+          const a = qPt(u0), b = qPt(u1);
+          ctx.lineCap = 'round';
+          if (outline) {
+            ctx.strokeStyle = INK; ctx.lineWidth = w + 18;
+            ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+          }
+          ctx.strokeStyle = col; ctx.lineWidth = w;
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        };
+        // white shin wraps (lower shin u=0.62..0.90)
+        segStroke(0.60, 0.91, 56, '#ECEEF2', true);
+        // navy top cuff of shin wrap
+        segStroke(0.58, 0.64, 60, '#133C6B', true);
+        // subtle wrap line stripes
+        for (const uu of [0.70, 0.77, 0.84]) {
+          const pt = qPt(uu), pt2 = qPt(uu + 0.02);
+          ctx.strokeStyle = '#6B7280'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(pt[0] - 24, pt[1]); ctx.lineTo(pt2[0] + 24, pt2[1] - 4); ctx.stroke();
+        }
+        // bare skin knee section (u=0.45..0.60)
+        segStroke(0.42, 0.59, 44, '#F3DDD2', true);
+        // white shorts / trousers leg (u=0.0..0.44)
+        segStroke(0.0, 0.43, 86, '#ECEEF2', true);
+        // dark thigh strap & pouch on the right leg (screen right)
+        if (side > 0) {
+          const st = qPt(0.32);
+          ctx.save();
+          ctx.translate(st[0], st[1]);
+          ctx.fillStyle = '#22262E'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+          roundRectPath(-52, -12, 104, 24, 6); ctx.fill(); ctx.stroke();
+          roundRectPath(34, -30, 42, 84, 10); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        // navy shinobi sandal at foot
+        ctx.save();
+        ctx.translate(p.tx + side * 10, p.ty - 6);
+        ctx.fillStyle = '#171C24'; ctx.strokeStyle = INK; ctx.lineWidth = 9;
+        roundRectPath(-42, -10, 96, 30, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#133C6B';
+        roundRectPath(-40, -34, 70, 32, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#F3DDD2';
+        ctx.beginPath(); ctx.ellipse(side * 24 + 14, -4, 18, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      return;
+    }
     ctx.strokeStyle = INK;
     ctx.lineWidth = LIMB;
     for (const side of [-1, 1]) {
@@ -1155,6 +1219,30 @@ export function createCharacter3D(cfg = {}) {
     return out;
   }
   function drawArm(a) {
+    if (state.outfit === 'shinobi') {
+      // white arm warmers + short navy sleeve + dark wrist cuff (matches Part 1 shinobi look)
+      const qPt = (u) => {
+        const m = 1 - u;
+        return [
+          m * m * a.sx + 2 * m * u * a.p.qx + u * u * a.p.tx,
+          m * m * shoulderY + 2 * m * u * a.p.qy + u * u * a.p.ty,
+        ];
+      };
+      const seg = (u0, u1, w, col) => {
+        const p0 = qPt(u0), p1 = qPt(u1);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = INK; ctx.lineWidth = w + 16;
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+      };
+      seg(0.42, 0.90, 32, '#ECEEF2');     // white arm warmer
+      seg(0.84, 0.92, 34, '#22262E');     // dark wrist band
+      seg(0.0, 0.44, 42, state.shirtColor); // short navy sleeve
+      ctx.fillStyle = '#F3DDD2'; ctx.strokeStyle = INK; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.arc(a.p.tx, a.p.ty, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      return;
+    }
     ctx.strokeStyle = INK;
     ctx.lineWidth = LIMB;
     strokeLimb(a.sx, shoulderY, a.p);
@@ -1268,6 +1356,26 @@ export function createCharacter3D(cfg = {}) {
       ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(cx - 30, 670); ctx.lineTo(cx - 34, 760); ctx.moveTo(cx + 30, 670); ctx.lineTo(cx + 34, 760); ctx.stroke(); // strings
       roundRectPath(cx - 95, 850, 190, 95, 30); ctx.stroke();                                  // pouch
+    } else if (o === 'shinobi') {
+      // high-collared navy tunic + crisp white shorts waist + subtle seam (trousers drawn dynamically in drawLegs)
+      const collar = shadeHex(base, -0.08);
+      ctx.fillStyle = '#ECEEF2';                                                                // white shorts waistband / seat
+      ctx.fillRect(cx - 200, 882, 400, 145);
+      ctx.fillStyle = INK;
+      ctx.fillRect(cx - 200, 878, 400, 9);
+      // flared dark-blue tunic seam
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(cx, 668); ctx.lineTo(cx, 874); ctx.stroke();
+      // tall popped navy collar framing neck
+      ctx.fillStyle = collar;
+      ctx.beginPath();
+      ctx.moveTo(cx - 134, 570); ctx.lineTo(cx + 134, 570);
+      ctx.lineTo(cx + 114, 654); ctx.quadraticCurveTo(cx, 684, cx - 114, 654);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke();
+      // tiny white undershirt trim at wrists handled by sleeve feel
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(cx - 32, 920); ctx.lineTo(cx, 995); ctx.lineTo(cx + 32, 920); ctx.stroke();
     } else {
       ctx.strokeStyle = dark; ctx.lineWidth = 7;                                                // simple collar
       ctx.beginPath(); ctx.arc(cx, 575, 70, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
@@ -1307,6 +1415,29 @@ export function createCharacter3D(cfg = {}) {
 
   function drawBackHair() {
     const col = state.hairColor;
+    if (state.hair === 'ninja_spiky') {
+      // Dramatic asymmetrical back-left ducktail spikes flaring behind the head (matches classic Part 1 silhouette)
+      ctx.save();
+      ctx.fillStyle = shadeHex(col, -0.04);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = OUT - 2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - headRx * 0.65, headY - headRy * 0.72);
+      // 4 bold sharp swept-up spikes fanning off the left/back side
+      ctx.lineTo(cx - headRx * 1.15, headY - headRy * 1.62);
+      ctx.lineTo(cx - headRx * 0.96, headY - headRy * 1.02);
+      ctx.lineTo(cx - headRx * 1.72, headY - headRy * 1.46);
+      ctx.lineTo(cx - headRx * 1.18, headY - headRy * 0.78);
+      ctx.lineTo(cx - headRx * 1.66, headY - headRy * 0.66);
+      ctx.lineTo(cx - headRx * 1.12, headY - headRy * 0.36);
+      ctx.lineTo(cx - headRx * 1.38, headY - headRy * 0.08);
+      ctx.lineTo(cx - headRx * 0.85, headY + headRy * 0.05);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
     if (state.hair === 'long' || state.hair === 'bob') {
       const bottom = state.hair === 'long' ? headY + headRy + 120 : headY + headRy * 0.45;
       ctx.save();
@@ -1374,6 +1505,27 @@ export function createCharacter3D(cfg = {}) {
         ctx.fillStyle = '#F4A6A0'; ctx.fillRect(75, -9, 22, 18);
         ctx.restore();
       }
+    } else if (h === 'ninja_spiky') {
+      // Sleek crown + chin-length cheek-framing side locks + sharp bangs (asymmetrical ducktail spikes drawn in drawBackHair)
+      const p2 = new Path2D();
+      p2.moveTo(cx - headRx * 0.78, headY + headRy * 0.64);
+      p2.quadraticCurveTo(cx - headRx * 1.04, headY + headRy * 0.05, cx - headRx * 0.96, headY - headRy * 0.52);
+      p2.bezierCurveTo(cx - headRx * 0.90, top - 62, cx + headRx * 0.86, top - 58, cx + headRx * 0.98, headY - headRy * 0.42);
+      p2.quadraticCurveTo(cx + headRx * 1.06, headY + headRy * 0.08, cx + headRx * 0.76, headY + headRy * 0.68);
+      p2.lineTo(cx + headRx * 0.60, headY + headRy * 0.28);
+      p2.lineTo(cx + headRx * 0.64, headY - headRy * 0.48);
+      p2.lineTo(cx + headRx * 0.40, headY - headRy * 0.04);
+      p2.lineTo(cx + headRx * 0.24, headY - headRy * 0.54);
+      p2.lineTo(cx + headRx * 0.08, headY + headRy * 0.02);
+      p2.lineTo(cx - headRx * 0.08, headY - headRy * 0.52);
+      p2.lineTo(cx - headRx * 0.26, headY - headRy * 0.06);
+      p2.lineTo(cx - headRx * 0.44, headY - headRy * 0.52);
+      p2.lineTo(cx - headRx * 0.62, headY - headRy * 0.10);
+      p2.lineTo(cx - headRx * 0.68, headY + headRy * 0.30);
+      p2.closePath();
+      ctx.fill(p2);
+      ctx.save(); ctx.clip(p2); hairStrands(col, cx - headRx * 0.85, cx + headRx * 0.85, top - 50, headY - headRy * 0.1, 8); ctx.restore();
+      ctx.stroke(p2);
     } else if (h === 'spiky') {
       ctx.beginPath();
       ctx.moveTo(cx - headRx * 0.98, headY - headRy * 0.12);
@@ -1476,7 +1628,8 @@ export function createCharacter3D(cfg = {}) {
     const hb = state.headband, y = headY - headRy * 0.5;
     ctx.save(); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.fillStyle = hb.cloth || '#1E2A44';
     ctx.beginPath(); ctx.moveTo(cx - headRx * 0.99, y - 18); ctx.quadraticCurveTo(cx, y - 52, cx + headRx * 0.99, y - 18); ctx.lineTo(cx + headRx * 0.97, y + 30); ctx.quadraticCurveTo(cx, y - 4, cx - headRx * 0.97, y + 30); ctx.closePath(); ctx.fill(); ctx.stroke();
-    for (const [dy, len] of [[-6, 150], [22, 120]]) { ctx.beginPath(); ctx.moveTo(cx + headRx * 0.95, y + dy); ctx.quadraticCurveTo(cx + headRx * 1.25, y + dy - 30, cx + headRx * 0.95 + len, y + dy + 20); ctx.lineTo(cx + headRx * 0.95 + len - 10, y + dy + 48); ctx.quadraticCurveTo(cx + headRx * 1.2, y + dy + 10, cx + headRx * 0.95, y + dy + 26); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    // tails swept behind the left side alongside the ducktail spikes
+    for (const [dy, len] of [[-6, 150], [22, 120]]) { ctx.beginPath(); ctx.moveTo(cx - headRx * 0.95, y + dy); ctx.quadraticCurveTo(cx - headRx * 1.25, y + dy - 26, cx - headRx * 0.95 - len, y + dy + 24); ctx.lineTo(cx - headRx * 0.95 - len + 12, y + dy + 52); ctx.quadraticCurveTo(cx - headRx * 1.2, y + dy + 14, cx - headRx * 0.95, y + dy + 26); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     const pw = 170, ph = 74, px = cx - pw / 2, py = y - 52;
     ctx.fillStyle = hb.plate || '#C9CED6'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14); ctx.fill(); ctx.stroke();
     ctx.fillStyle = INK; ctx.beginPath();  // lightning bolt
@@ -2600,9 +2753,1341 @@ export function flowLines({ count = 18, from = [-3, 0.3, -0.6], to = [3, 2.2, 0.
 }
 
 
-// ── "Kuro", the channel's stick-figure ninja mascot (our own design) for the easter-egg cameo in every video ──
-// const k = createKuro(); scene.add(k.root); every frame: k.update({ ...walkPose(t), expr: 'DEADPAN', rage: false }, t, camera, VOICE)
-export function createKuro(opts = {}) {
-  return createCharacter3D({ shirtColor: '#2A2E3A', outfit: 'hoodie', hair: 'messy', hairColor: '#121318', streak: '#FFFFFF',
-    headband: { cloth: '#B3202A', plate: '#C9CED6' }, height: 1.7, blinkOffset: 0.5, ...opts });
+// ── "Sasuke", the channel's ninja mascot (our own stylized design) for the easter-egg cameo in every video ──
+// 2D cutout version (for toon scenes; createKuro kept as alias for older runs like runs/pinwheel):
+export function createSasuke(opts = {}) {
+  return createCharacter3D({
+    shirtColor: '#133C6B', keepShirtColor: true, outfit: 'shinobi', hair: 'ninja_spiky', hairColor: '#1A2130',
+    headband: { cloth: '#1C3B6E', plate: '#CFD6DE' }, height: 1.7, blinkOffset: 0.5, ...opts,
+  });
+}
+export const createKuro = createSasuke;
+
+// ── "Sasuke 3D": articulated 3D ninja mascot for Zack D Films-style unpredictable slapstick cameos ──
+// Faces +Z. Feet rest at y = 0. Call setPose({ ... }) or use createCameo({ type, start, dur, pos, ... }).
+function drawSasukeFace(ctx, w, h, expr = 'DEADPAN', { rage = false, blink = false, sweat = false, look = [0, 0] } = {}) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#F3DDD2';
+  ctx.fillRect(0, 0, w, h);
+  // subtle soft cheek tint
+  const cg = ctx.createRadialGradient(w * 0.5, h * 0.58, 12, w * 0.5, h * 0.58, w * 0.42);
+  cg.addColorStop(0, 'rgba(255,210,195,0.22)'); cg.addColorStop(1, 'rgba(200,145,130,0.0)');
+  ctx.fillStyle = cg; ctx.fillRect(0, 0, w, h);
+
+  const cx = w * 0.5, ey = h * 0.49, sep = 56;
+  const lx = (look[0] || 0) * 8, ly = (look[1] || 0) * 6;
+  const INK = '#16161B';
+  ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  const ex = String(expr || 'DEADPAN').toUpperCase();
+  // eyes
+  if (rage) {
+    for (const s of [-1, 1]) {
+      const x = cx + s * sep;
+      const g = ctx.createRadialGradient(x, ey, 3, x, ey, 46);
+      g.addColorStop(0, 'rgba(255,55,35,0.88)'); g.addColorStop(1, 'rgba(255,40,20,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, ey, 46, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#E61C24'; ctx.lineWidth = 5; ctx.strokeStyle = INK;
+      ctx.beginPath(); ctx.arc(x, ey, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // white lightning spark (our original mark)
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(x + 3, ey - 15); ctx.lineTo(x - 8, ey + 1); ctx.lineTo(x - 1, ey + 1);
+      ctx.lineTo(x - 4, ey + 15); ctx.lineTo(x + 8, ey - 3); ctx.lineTo(x + 1, ey - 3);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(x - s * 30, ey - 40); ctx.lineTo(x + s * 22, ey - 24); ctx.stroke();
+    }
+  } else if (blink) {
+    ctx.lineWidth = 9;
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(cx + s * sep - 18, ey); ctx.lineTo(cx + s * sep + 18, ey); ctx.stroke();
+    }
+  } else if (ex === 'SHOCKED') {
+    for (const s of [-1, 1]) {
+      const x = cx + s * sep;
+      ctx.fillStyle = '#FFFFFF'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(x, ey, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(x + lx * 0.5, ey + ly * 0.5, 8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(cx - sep - 20, ey - 44); ctx.lineTo(cx - sep + 20, ey - 48); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + sep - 20, ey - 48); ctx.lineTo(cx + sep + 20, ey - 44); ctx.stroke();
+  } else if (ex === 'DIZZY') {
+    ctx.lineWidth = 5;
+    for (const s of [-1, 1]) {
+      const x = cx + s * sep;
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 4.5; a += 0.25) {
+        const rr = 3 + a * 1.45;
+        const px = x + Math.cos(a) * rr, py = ey + Math.sin(a) * rr;
+        if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+  } else if (ex === 'GRIMACE') {
+    ctx.lineWidth = 9;
+    for (const s of [-1, 1]) {
+      const x = cx + s * sep;
+      ctx.beginPath(); ctx.moveTo(x - s * 16, ey - 12); ctx.lineTo(x + s * 12, ey); ctx.lineTo(x - s * 16, ey + 12); ctx.stroke();
+    }
+  } else if (ex === 'HAPPY') {
+    ctx.lineWidth = 9;
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.arc(cx + s * sep, ey + 8, 17, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    }
+  } else {
+    // cool deadpan / neutral / smug / angry anime-cartoon eyes
+    for (const s of [-1, 1]) {
+      const x = cx + s * sep;
+      ctx.fillStyle = '#FFFFFF'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(x, ey, 22, ex === 'SMUG' || ex === 'DEADPAN' ? 14 : 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.ellipse(x + lx * 0.6, ey + 2 + ly * 0.5, 10, 11, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(x - 3 + lx * 0.6, ey - 3 + ly * 0.5, 3.5, 0, Math.PI * 2); ctx.fill();
+      // upper eyelid line
+      ctx.fillStyle = '#F3DDD2';
+      if (ex === 'DEADPAN' || ex === 'SMUG') {
+        ctx.fillRect(x - 25, ey - 22, 50, 14);
+        ctx.strokeStyle = INK; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(x - 24, ey - 8); ctx.lineTo(x + 24, ey - 8); ctx.stroke();
+      }
+      ctx.strokeStyle = INK; ctx.lineWidth = 8;
+      const tilt = ex === 'ANGRY' ? s * -10 : ex === 'SMUG' ? (s > 0 ? -7 : 2) : ex === 'DEADPAN' ? 0 : s * -3;
+      ctx.beginPath(); ctx.moveTo(x - 22, ey - 32 + tilt * 0.5); ctx.lineTo(x + 22, ey - 32 - tilt * 0.5); ctx.stroke();
+    }
+  }
+
+  // tiny nose hint
+  ctx.strokeStyle = 'rgba(130,85,70,0.45)'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(cx, ey + 26); ctx.lineTo(cx - 4, ey + 34); ctx.stroke();
+
+  // mouth
+  const my = h * 0.72;
+  ctx.strokeStyle = INK; ctx.lineWidth = 7;
+  if (ex === 'SHOCKED') {
+    ctx.fillStyle = '#4A181E';
+    ctx.beginPath(); ctx.ellipse(cx, my + 2, 16, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (ex === 'GRIMACE' || ex === 'ANGRY') {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.roundRect(cx - 32, my - 10, 64, 22, 7); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx - 32, my + 1); ctx.lineTo(cx + 32, my + 1);
+    ctx.moveTo(cx - 12, my - 10); ctx.lineTo(cx - 12, my + 12);
+    ctx.moveTo(cx + 12, my - 10); ctx.lineTo(cx + 12, my + 12);
+    ctx.stroke();
+  } else if (ex === 'SMUG') {
+    ctx.beginPath(); ctx.moveTo(cx - 22, my + 2); ctx.quadraticCurveTo(cx + 6, my + 6, cx + 26, my - 8); ctx.stroke();
+  } else if (ex === 'HAPPY') {
+    ctx.beginPath(); ctx.arc(cx, my - 12, 24, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+  } else if (ex === 'DIZZY') {
+    ctx.beginPath(); ctx.moveTo(cx - 24, my + 2);
+    for (let i = 1; i <= 4; i++) ctx.lineTo(cx - 24 + i * 12, my + (i % 2 ? -6 : 6));
+    ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(cx - 22, my); ctx.lineTo(cx + 22, my); ctx.stroke();
+  }
+
+  // anime sweat drop
+  if (sweat || ex === 'SHOCKED') {
+    const sx = cx + 100, sy = ey - 32;
+    ctx.fillStyle = '#7FD3FF'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 22); ctx.quadraticCurveTo(sx + 16, sy + 4, sx, sy + 12); ctx.quadraticCurveTo(sx - 16, sy + 4, sx, sy - 22);
+    ctx.fill(); ctx.stroke();
+  }
+}
+
+export function createSasuke3D(opts = {}) {
+  const scale = opts.scale ?? 1.0;
+  const root = new THREE.Group();
+  root.scale.setScalar(scale);
+
+  const mkMat = (color, rough = 0.65, metal = 0.05) =>
+    new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, envMapIntensity: 0.75 });
+  const blueMat = mkMat('#133C6B', 0.68, 0.06);      // navy shinobi tunic & headband/sandals
+  const darkBlueMat = mkMat('#0D2B4F', 0.72, 0.06);  // collar inner / trim
+  const bandMat = mkMat('#1C3B6E', 0.62, 0.08);      // headband cloth
+  const plateMat = mkMat('#CFD6DE', 0.28, 0.85);     // brushed silver plate
+  const hairMat = mkMat('#1A2130', 0.58, 0.08);      // spiky blue-black hair
+  const whiteMat = mkMat('#ECEEF2', 0.76, 0.02);     // shorts, arm warmers, shin wraps
+  const skinMat = mkMat('#F3DDD2', 0.72, 0.0);
+  const darkMat = mkMat('#1B2029', 0.65, 0.1);       // straps, pouch, soles, bolt mark
+
+  const setShadow = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
+
+  // Center-of-mass body pivot at hip height (y = 0.69) so tumbling rotates naturally!
+  const body = new THREE.Group();
+  body.position.set(0, 0.69, 0);
+  root.add(body);
+
+  // Pelvis / white shorts
+  const pelvis = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.20, 14), whiteMat));
+  pelvis.position.set(0, 0.02, 0);
+  pelvis.scale.set(1.06, 1, 0.82);
+  body.add(pelvis);
+
+  // Torso group pivots from waist (0, 0.08, 0 relative to body)
+  const torso = new THREE.Group();
+  torso.position.set(0, 0.08, 0);
+  body.add(torso);
+
+  const chest = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.148, 0.39, 14), blueMat));
+  chest.position.set(0, 0.20, 0);
+  chest.scale.set(1.08, 1, 0.78);
+  torso.add(chest);
+
+  // Flared bottom tunic rim
+  const hem = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.185, 0.10, 14), blueMat));
+  hem.position.set(0, 0.03, 0);
+  hem.scale.set(1.08, 1, 0.82);
+  torso.add(hem);
+
+  // High popped collar
+  const collar = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.130, 0.125, 16, 1, false), darkBlueMat));
+  collar.position.set(0, 0.415, 0.004);
+  collar.scale.set(1.05, 1, 0.96);
+  torso.add(collar);
+  const collarRim = setShadow(new THREE.Mesh(new THREE.TorusGeometry(0.140, 0.020, 8, 18), blueMat));
+  collarRim.rotation.x = Math.PI / 2;
+  collarRim.position.set(0, 0.472, 0.004);
+  collarRim.scale.set(1.04, 0.95, 1);
+  torso.add(collarRim);
+
+  // Head pivot
+  const head = new THREE.Group();
+  head.position.set(0, 0.46, 0);
+  torso.add(head);
+
+  const neck = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.10, 10), skinMat));
+  neck.position.y = 0.04;
+  head.add(neck);
+
+  // Dynamic expressive face canvas wrapped on the front (+Z) of the head
+  const faceCanvas = document.createElement('canvas');
+  faceCanvas.width = 320; faceCanvas.height = 240;
+  const faceCtx = faceCanvas.getContext('2d');
+  const faceTex = new THREE.CanvasTexture(faceCanvas);
+  faceTex.colorSpace = THREE.SRGBColorSpace;
+  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.72, metalness: 0.0, envMapIntensity: 0.45 });
+  drawSasukeFace(faceCtx, 320, 240, 'DEADPAN');
+  faceTex.needsUpdate = true;
+
+  const skull = setShadow(new THREE.Mesh(new THREE.SphereGeometry(0.175, 22, 18), skinMat));
+  skull.position.set(0, 0.21, 0);
+  skull.scale.set(1.02, 1.0, 0.95);
+  head.add(skull);
+
+  // Curved front face patch so expressions never distort or clip
+  const faceGeo = new THREE.SphereGeometry(0.178, 22, 16, Math.PI * 0.5 - 0.85, 1.70, Math.PI * 0.5 - 0.62, 1.24);
+  const faceMesh = new THREE.Mesh(faceGeo, faceMat);
+  faceMesh.position.set(0, 0.21, 0);
+  faceMesh.scale.set(1.02, 1.0, 0.955);
+  head.add(faceMesh);
+
+  // Cute ears
+  for (const s of [-1, 1]) {
+    const ear = setShadow(new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), skinMat));
+    ear.position.set(s * 0.172, 0.20, -0.01);
+    ear.scale.set(0.55, 1.0, 0.8);
+    head.add(ear);
+  }
+
+  // Headband (navy cloth + silver metal plate + our custom lightning bolt mark)
+  const hb = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.184, 0.181, 0.068, 22), bandMat));
+  hb.position.set(0, 0.295, 0);
+  hb.scale.set(1.02, 1, 0.97);
+  head.add(hb);
+
+  const plate = setShadow(new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.062, 0.022), plateMat));
+  plate.position.set(0, 0.295, 0.175);
+  head.add(plate);
+  // custom lightning bolt canvas emblem on the plate (never a franchise leaf symbol)
+  const boltTex = makeCanvasTex(128, 64, (c, bw, bh) => {
+    c.fillStyle = '#CFD6DE'; c.fillRect(0, 0, bw, bh);
+    c.fillStyle = '#18202B';
+    c.beginPath(); c.arc(16, bh / 2, 4.5, 0, 7); c.arc(bw - 16, bh / 2, 4.5, 0, 7); c.fill();
+    c.beginPath();
+    c.moveTo(bw * 0.54, 10); c.lineTo(bw * 0.38, 34); c.lineTo(bw * 0.49, 34);
+    c.lineTo(bw * 0.43, 54); c.lineTo(bw * 0.62, 28); c.lineTo(bw * 0.51, 28);
+    c.closePath(); c.fill();
+  });
+  const plateFace = new THREE.Mesh(new THREE.PlaneGeometry(0.148, 0.056), new THREE.MeshStandardMaterial({ map: boltTex, roughness: 0.35, metalness: 0.7 }));
+  plateFace.position.set(0, 0.295, 0.187);
+  head.add(plateFace);
+
+  // Flowing headband cloth tails behind the head
+  const tailGroup = new THREE.Group();
+  tailGroup.position.set(0, 0.295, -0.195);
+  head.add(tailGroup);
+  for (const [ox, rz, rx, len] of [[-0.028, 0.22, 0.35, 0.22], [0.028, -0.16, 0.52, 0.17]]) {
+    const tail = setShadow(new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.012, len), bandMat));
+    tail.position.set(ox, -0.02, -len * 0.48);
+    tail.rotation.set(rx, 0, rz);
+    tailGroup.add(tail);
+  }
+
+  // Accurate Part-1-inspired hair silhouette:
+  // sleek rounded crown + chin-length cheek locks + sharp bangs + bold asymmetrical ducktail spikes off back-left!
+  const hairCap = setShadow(new THREE.Mesh(new THREE.SphereGeometry(0.188, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.54), hairMat));
+  hairCap.position.set(0, 0.228, -0.015);
+  hairCap.scale.set(1.03, 1.01, 1.02);
+  head.add(hairCap);
+  const hairBack = setShadow(new THREE.Mesh(new THREE.SphereGeometry(0.184, 18, 14), hairMat));
+  hairBack.position.set(0, 0.215, -0.055);
+  hairBack.scale.set(1.0, 0.96, 0.94);
+  head.add(hairBack);
+
+  // Tapered curved hair spike blade (flattened slightly like real anime strands, not fat round cones)
+  const addBlade = (r, len, sx, sz, px, py, pz, rx, ry, rz) => {
+    const geo = new THREE.ConeGeometry(r, len, 6);
+    geo.scale(sx, 1, sz);
+    const sp = setShadow(new THREE.Mesh(geo, hairMat));
+    sp.position.set(px, py, pz);
+    sp.rotation.set(rx, ry, rz);
+    head.add(sp);
+  };
+
+  // Dramatic iconic asymmetrical ducktail spikes fanning sharply off the upper back-left (-X / +Y / -Z)
+  addBlade(0.068, 0.30, 1.0, 0.48, -0.145, 0.405, -0.12, -0.45, 0.22, 0.62);   // top-most tall spike
+  addBlade(0.072, 0.34, 1.0, 0.46, -0.215, 0.335, -0.14, -0.52, 0.28, 1.08);   // main big flaring middle spike
+  addBlade(0.064, 0.29, 1.0, 0.44, -0.230, 0.235, -0.14, -0.55, 0.25, 1.48);   // lower side-back spike
+  addBlade(0.056, 0.24, 1.0, 0.44, -0.180, 0.145, -0.13, -0.68, 0.20, 1.78);   // lowest swept nape spike
+  // Swept-back central ducktail volume (flares straight back slightly off the nape, never sticking out right side!)
+  addBlade(0.070, 0.26, 1.05, 0.48, -0.05, 0.33, -0.22, -1.12, 0.10, 0.20);
+  addBlade(0.062, 0.22, 1.0, 0.46, -0.06, 0.21, -0.24, -1.48, 0.08, 0.16);
+  // Subtle sleek nape tips on back-right hugging closely (no wild hedgehog spikes on right side)
+  addBlade(0.050, 0.16, 0.9, 0.45, 0.07, 0.22, -0.21, -1.48, -0.18, -0.15);
+  addBlade(0.044, 0.14, 0.9, 0.42, 0.145, 0.16, -0.14, -1.35, -0.25, -0.65);
+
+  // Sleek long cheek-framing side locks hugging both sides of the face down to jawline
+  addBlade(0.046, 0.27, 0.58, 1.05, -0.164, 0.125, 0.055, 3.04, 0.15, -0.12);
+  addBlade(0.046, 0.27, 0.58, 1.05,  0.164, 0.125, 0.055, 3.04, -0.15, 0.12);
+  // Thin slightly angled cheek wisps
+  addBlade(0.028, 0.21, 0.52, 0.95, -0.132, 0.145, 0.125, 2.98, 0.18, -0.24);
+  addBlade(0.028, 0.21, 0.52, 0.95,  0.132, 0.145, 0.125, 2.98, -0.18, 0.24);
+  // Sharp choppy bangs slicing over the forehead & headband plate
+  addBlade(0.028, 0.15, 0.92, 0.42, -0.072, 0.285, 0.172, 2.92, 0.08, -0.16);
+  addBlade(0.026, 0.14, 0.90, 0.40,  0.002, 0.292, 0.182, 2.98, 0, 0.05);
+  addBlade(0.028, 0.15, 0.92, 0.42,  0.075, 0.282, 0.172, 2.92, -0.08, 0.18);
+
+  // Arms (navy short sleeve + white arm warmer + wrist strap + hand)
+  function makeArm(side) {
+    const sh = new THREE.Group();
+    sh.position.set(side * 0.195, 0.36, 0);
+    torso.add(sh);
+    const sleeve = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.18, 10), blueMat));
+    sleeve.position.y = -0.07;
+    sh.add(sleeve);
+    const shoulderCap = setShadow(new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), blueMat));
+    sh.add(shoulderCap);
+    const elbow = new THREE.Group();
+    elbow.position.set(0, -0.17, 0);
+    sh.add(elbow);
+    const warmer = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.036, 0.21, 10), whiteMat));
+    warmer.position.y = -0.105;
+    elbow.add(warmer);
+    const cuff = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.036, 10), darkMat));
+    cuff.position.y = -0.195;
+    elbow.add(cuff);
+    const hand = setShadow(new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), skinMat));
+    hand.position.y = -0.235;
+    elbow.add(hand);
+    return { sh, elbow, hand };
+  }
+  const armL = makeArm(-1), armR = makeArm(1);
+
+  // Legs (white shorts + thigh pouch on right + knee + white shin wraps + navy sandals)
+  function makeLeg(side) {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.095, -0.04, 0);
+    body.add(hip);
+    const shortLeg = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.074, 0.26, 12), whiteMat));
+    shortLeg.position.y = -0.11;
+    hip.add(shortLeg);
+    // right-thigh strap & kunai pouch (classic ninja pocket silhouette)
+    if (side > 0) {
+      const strap = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.080, 0.034, 12), darkMat));
+      strap.position.y = -0.14;
+      hip.add(strap);
+      const pouch = setShadow(new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.13, 0.072), darkMat));
+      pouch.position.set(0.086, -0.13, 0);
+      hip.add(pouch);
+    }
+    const bareKnee = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.052, 0.11, 10), skinMat));
+    bareKnee.position.y = -0.26;
+    hip.add(bareKnee);
+
+    const knee = new THREE.Group();
+    knee.position.set(0, -0.30, 0);
+    hip.add(knee);
+    // navy top rim of shin wrap
+    const wrapTop = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.054, 0.038, 10), blueMat));
+    wrapTop.position.y = -0.05;
+    knee.add(wrapTop);
+    const wrap = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.18, 10), whiteMat));
+    wrap.position.y = -0.15;
+    knee.add(wrap);
+    // subtle wrap line grooves
+    for (const yy of [-0.11, -0.155, -0.20]) {
+      const groove = new THREE.Mesh(new THREE.TorusGeometry(0.049, 0.004, 6, 12), darkMat);
+      groove.rotation.x = Math.PI / 2 + 0.08;
+      groove.position.y = yy;
+      knee.add(groove);
+    }
+    const ankle = setShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.04, 10), blueMat));
+    ankle.position.y = -0.255;
+    knee.add(ankle);
+    // shinobi sandal (sole + blue upper + exposed toes)
+    const sole = setShadow(new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.034, 0.21), darkMat));
+    sole.position.set(0, -0.333, 0.045);
+    knee.add(sole);
+    const upper = setShadow(new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.058, 0.12), blueMat));
+    upper.position.set(0, -0.295, 0.035);
+    knee.add(upper);
+    const toes = setShadow(new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.036, 0.055), skinMat));
+    toes.position.set(0, -0.304, 0.118);
+    knee.add(toes);
+    return { hip, knee };
+  }
+  const legL = makeLeg(-1), legR = makeLeg(1);
+
+  let lastFaceKey = 'DEADPAN|0|0|0|0,0';
+  function setFace(expr = 'DEADPAN', fopts = {}) {
+    const rage = fopts.rage ? 1 : 0;
+    const blink = fopts.blink ? 1 : 0;
+    const sweat = fopts.sweat ? 1 : 0;
+    const lx = Math.round((fopts.look?.[0] || 0) * 4) / 4;
+    const ly = Math.round((fopts.look?.[1] || 0) * 4) / 4;
+    const key = `${expr}|${rage}|${blink}|${sweat}|${lx},${ly}`;
+    if (key === lastFaceKey) return;
+    lastFaceKey = key;
+    drawSasukeFace(faceCtx, 320, 240, expr, { rage: !!rage, blink: !!blink, sweat: !!sweat, look: [lx, ly] });
+    faceTex.needsUpdate = true;
+  }
+
+  function setV3(v, arr, fb = [0, 0, 0]) {
+    const a = arr || fb;
+    v.set(a[0] || 0, a[1] || 0, a[2] || 0);
+  }
+
+  function setPose(p = {}) {
+    if (p.bodyPos) body.position.set(p.bodyPos[0], p.bodyPos[1], p.bodyPos[2]);
+    else body.position.set(0, 0.69, 0);
+    setV3(body.rotation, p.bodyRot);
+    setV3(torso.rotation, p.torsoRot);
+    setV3(head.rotation, p.headRot);
+    setV3(armL.sh.rotation, p.lArm, [0, 0, -0.14]);
+    setV3(armL.elbow.rotation, p.lElbow, [-0.15, 0, 0]);
+    setV3(armR.sh.rotation, p.rArm, [0, 0, 0.14]);
+    setV3(armR.elbow.rotation, p.rElbow, [-0.15, 0, 0]);
+    setV3(legL.hip.rotation, p.lLeg);
+    setV3(legL.knee.rotation, p.lKnee);
+    setV3(legR.hip.rotation, p.rLeg);
+    setV3(legR.knee.rotation, p.rKnee);
+    // slight lively tail flutter
+    const w = p.tailWave ?? 0;
+    tailGroup.rotation.x = 0.08 + Math.sin(w) * 0.14;
+    tailGroup.rotation.y = Math.cos(w * 0.7) * 0.12;
+    setFace(p.expr || 'DEADPAN', { rage: p.rage, blink: p.blink, sweat: p.sweat, look: p.look });
+  }
+
+  setPose();
+  return { root, body, torso, head, armL, armR, legL, legR, setPose, setFace, tailGroup };
+}
+export const createKuro3D = createSasuke3D;
+
+// ── Reusable Zack D Films-style unpredictable 2-3s slapstick cameo system ──
+export const CAMEO_GAGS = [
+  { id: 'bike_wipeout',     defaultDur: 2.7, desc: 'rides a red mini bike calmly, hits nothing, flips into a starfish flop' },
+  { id: 'invisible_trip',   defaultDur: 2.5, desc: 'brooding cool walk, trips over literally nothing, pops up with rage eyes' },
+  { id: 'tomato_chase',     defaultDur: 2.6, desc: 'sprints after a giant rolling tomato, dives, misses and chin-slides' },
+  { id: 'banana_slip',      defaultDur: 2.5, desc: 'steps on a yellow banana peel, legs fly horizontal, lands seated dizzy' },
+  { id: 'box_stack',        defaultDur: 2.7, desc: 'carries a wobbly tower of boxes, top box covers his eyes, walks into a flop' },
+  { id: 'wind_umbrella',    defaultDur: 2.7, desc: 'umbrella flips inside-out, lifts him briefly, spins and plops him down' },
+  { id: 'scooter_wobble',   defaultDur: 2.6, desc: 'cruises on a push scooter, wheel wobbles wildly, scooter escapes without him' },
+  { id: 'parkour_fail',     defaultDur: 2.5, desc: 'heroic ninja flip, under-rotates, bounces softly once and glares' },
+  { id: 'crow_snack_heist', defaultDur: 2.7, desc: 'cheeky crow snatches his snack mid-bite, rage eyes flash as he chases it' },
+  { id: 'skateboard_split', defaultDur: 2.6, desc: 'cool skateboard cruise stops on a pebble, board flies out, awkward split flop' },
+  { id: 'parachute_drop',   defaultDur: 2.6, desc: 'drifts down from the sky on a tiny umbrella, misses softly, acts cool' },
+  { id: 'moonwalk_bonk',    defaultDur: 2.6, desc: 'moonwalks backwards coolly, gently taps air, tips over stiff as a plank' },
+];
+
+export function randomCameoGag(seed = 1, excludeIds = []) {
+  const blocked = new Set((excludeIds || []).map(x => String(x).toLowerCase()));
+  const pool = CAMEO_GAGS.filter(g => !blocked.has(g.id));
+  const list = pool.length ? pool : CAMEO_GAGS;
+  const h = Math.abs(Math.imul(Math.floor(seed) + 17, 1664525) + 1013904223) >>> 0;
+  return list[h % list.length];
+}
+
+function _mkPuffPool() {
+  const grp = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.88, depthWrite: false });
+  const puffs = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), mat.clone());
+    m.userData = { dx: Math.cos(a) * 0.45, dz: Math.sin(a) * 0.35, dy: 0.22 + (i % 2) * 0.14 };
+    grp.add(m); puffs.push(m);
+  }
+  grp.visible = false;
+  return {
+    grp,
+    update(k, x, y, z) {
+      if (k <= 0 || k >= 1) { grp.visible = false; return; }
+      grp.visible = true;
+      grp.position.set(x, y, z);
+      const e = 1 - (1 - k) * (1 - k);
+      for (const m of puffs) {
+        const u = m.userData;
+        m.position.set(u.dx * e, 0.08 + u.dy * e, u.dz * e);
+        m.scale.setScalar(0.45 + e * 1.15);
+        m.material.opacity = (1 - k) * 0.85;
+      }
+    },
+  };
+}
+
+function _buildMiniBike() {
+  const g = new THREE.Group();
+  const red = new THREE.MeshStandardMaterial({ color: '#E03131', roughness: 0.35, metalness: 0.25 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#22262E', roughness: 0.72, metalness: 0.15 });
+  const chrome = new THREE.MeshStandardMaterial({ color: '#CBD5E1', roughness: 0.25, metalness: 0.85 });
+  const wGeo = new THREE.TorusGeometry(0.28, 0.042, 8, 18);
+  const wRear = new THREE.Group(), wFront = new THREE.Group();
+  for (const [wg, z] of [[wRear, -0.44], [wFront, 0.46]]) {
+    wg.position.set(0, 0.30, z);
+    const tire = new THREE.Mesh(wGeo, dark); tire.rotation.y = Math.PI / 2; tire.castShadow = true;
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 8), chrome); hub.rotation.z = Math.PI / 2;
+    wg.add(tire, hub);
+    for (let i = 0; i < 4; i++) {
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.54, 0.015), chrome);
+      sp.rotation.x = i * Math.PI / 4; wg.add(sp);
+    }
+    g.add(wg);
+  }
+  const bar = (a, b, r, mat) => {
+    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+    const d = vb.clone().sub(va);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), mat);
+    m.position.copy(va).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    m.castShadow = true; g.add(m);
+  };
+  bar([0, 0.30, -0.44], [0, 0.68, -0.14], 0.028, red);
+  bar([0, 0.68, -0.14], [0, 0.68, 0.32], 0.028, red);
+  bar([0, 0.30, -0.44], [0, 0.34, 0.0], 0.025, red);
+  bar([0, 0.34, 0.0], [0, 0.68, 0.32], 0.028, red);
+  bar([0, 0.30, 0.46], [0, 0.86, 0.28], 0.026, chrome);
+  bar([-0.24, 0.86, 0.28], [0.24, 0.86, 0.28], 0.024, dark);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.24), dark);
+  seat.position.set(0, 0.72, -0.14); seat.castShadow = true; g.add(seat);
+  return { g, wRear, wFront };
+}
+
+function _buildMiniScooter() {
+  const g = new THREE.Group();
+  const teal = new THREE.MeshStandardMaterial({ color: '#14B8A6', roughness: 0.35, metalness: 0.25 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#1E242C', roughness: 0.68 });
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.68), teal);
+  deck.position.set(0, 0.11, 0); deck.castShadow = true; g.add(deck);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.82, 8), dark);
+  stem.position.set(0, 0.50, 0.28); stem.rotation.x = -0.1; g.add(stem);
+  const hbar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.42, 8), dark);
+  hbar.rotation.z = Math.PI / 2; hbar.position.set(0, 0.90, 0.24); g.add(hbar);
+  const wGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.05, 12); wGeo.rotateZ(Math.PI / 2);
+  const wf = new THREE.Mesh(wGeo, dark); wf.position.set(0, 0.085, 0.28);
+  const wr = new THREE.Mesh(wGeo, dark); wr.position.set(0, 0.085, -0.28);
+  g.add(wf, wr);
+  return { g, wf, wr };
+}
+
+function _buildSkateboard() {
+  const g = new THREE.Group();
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.028, 0.72), new THREE.MeshStandardMaterial({ color: '#F59E0B', roughness: 0.5 }));
+  deck.position.set(0, 0.08, 0); deck.castShadow = true; g.add(deck);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.242, 0.032, 0.18), new THREE.MeshStandardMaterial({ color: '#EF4444', roughness: 0.5 }));
+  stripe.position.set(0, 0.08, 0); g.add(stripe);
+  const wMat = new THREE.MeshStandardMaterial({ color: '#F8FAFC', roughness: 0.45 });
+  const wGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.03, 10); wGeo.rotateZ(Math.PI / 2);
+  const wheels = [];
+  for (const [x, z] of [[-0.10, 0.24], [0.10, 0.24], [-0.10, -0.24], [0.10, -0.24]]) {
+    const w = new THREE.Mesh(wGeo, wMat); w.position.set(x, 0.038, z); g.add(w); wheels.push(w);
+  }
+  return { g, wheels };
+}
+
+function _buildTomato(r = 0.19) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshStandardMaterial({ color: '#E03131', roughness: 0.28, metalness: 0.05 }));
+  body.scale.set(1.06, 0.86, 1.06); body.castShadow = true; g.add(body);
+  const stem = new THREE.Mesh(new THREE.ConeGeometry(r * 0.28, r * 0.35, 6), new THREE.MeshStandardMaterial({ color: '#2B8A3E', roughness: 0.7 }));
+  stem.position.y = r * 0.86; stem.rotation.z = Math.PI; g.add(stem);
+  return g;
+}
+
+function _buildBananaPeel() {
+  const g = new THREE.Group();
+  const yel = new THREE.MeshStandardMaterial({ color: '#FFD43B', roughness: 0.45 });
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const flap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.28), yel);
+    flap.position.set(Math.sin(a) * 0.13, 0.03, Math.cos(a) * 0.13);
+    flap.rotation.y = a; flap.rotation.x = 0.22; flap.castShadow = true;
+    g.add(flap);
+  }
+  const nub = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.07, 8), new THREE.MeshStandardMaterial({ color: '#7A5901', roughness: 0.8 }));
+  nub.position.y = 0.06; g.add(nub);
+  return g;
+}
+
+function _buildUmbrella(color = '#7C3AED') {
+  const g = new THREE.Group();
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.95, 8), new THREE.MeshStandardMaterial({ color: '#333', roughness: 0.5 }));
+  stick.position.y = 0.48; g.add(stick);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.48),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.55, side: THREE.DoubleSide }));
+  dome.position.y = 0.78; dome.castShadow = true; g.add(dome);
+  return { g, dome };
+}
+
+function _buildBoxStack() {
+  const g = new THREE.Group();
+  const boxMat = new THREE.MeshStandardMaterial({ color: '#C6925C', roughness: 0.82 });
+  const tapeMat = new THREE.MeshStandardMaterial({ color: '#E5CFAF', roughness: 0.5 });
+  const boxes = [];
+  for (let i = 0; i < 4; i++) {
+    const s = 0.34 - i * 0.018;
+    const b = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.BoxGeometry(s, s * 0.78, s), boxMat); m.castShadow = true; b.add(m);
+    const tp = new THREE.Mesh(new THREE.BoxGeometry(s * 0.25, s * 0.79, s + 0.008), tapeMat); b.add(tp);
+    b.position.y = i * (s * 0.78);
+    g.add(b); boxes.push(b);
+  }
+  return { g, boxes };
+}
+
+function _buildCrow() {
+  const g = new THREE.Group();
+  const blk = new THREE.MeshStandardMaterial({ color: '#181A22', roughness: 0.55 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), blk);
+  body.scale.set(0.85, 0.82, 1.35); body.castShadow = true; g.add(body);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 6), new THREE.MeshStandardMaterial({ color: '#F59F00', roughness: 0.5 }));
+  beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.02, 0.22); g.add(beak);
+  const eyeW = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+  const eyeP = new THREE.MeshBasicMaterial({ color: '#000000' });
+  for (const s of [-1, 1]) {
+    const ew = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), eyeW); ew.position.set(s * 0.075, 0.055, 0.12);
+    const ep = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), eyeP); ep.position.set(s * 0.078, 0.055, 0.148);
+    g.add(ew, ep);
+  }
+  const wGeo = new THREE.BoxGeometry(0.32, 0.024, 0.18);
+  const wL = new THREE.Group(); wL.position.set(-0.08, 0.04, 0);
+  const wLm = new THREE.Mesh(wGeo, blk); wLm.position.x = -0.16; wL.add(wLm);
+  const wR = new THREE.Group(); wR.position.set(0.08, 0.04, 0);
+  const wRm = new THREE.Mesh(wGeo, blk); wRm.position.x = 0.16; wR.add(wRm);
+  g.add(wL, wR);
+  return { g, wL, wR };
+}
+
+export function createCameo(opts = {}) {
+  const type = opts.type || randomCameoGag(opts.seed ?? 1, opts.excludeIds).id;
+  const spec = CAMEO_GAGS.find(g => g.id === type) || CAMEO_GAGS[0];
+  const style = (opts.style || '2d').toLowerCase(); // 2D Sasuke is default (fast render, crisp channel look); pass style:'3d' for 3D
+  const start = opts.start ?? 12;
+  const dur = Math.max(2.0, Math.min(3.5, opts.dur ?? spec.defaultDur));
+  const end = start + dur;
+  const pos = opts.pos ?? [0, 0, 0];
+  const rotY = opts.rotY ?? 0;
+  const scale = opts.scale ?? 1.0;
+
+  const group = new THREE.Group();
+  group.position.set(pos[0], pos[1], pos[2]);
+  group.rotation.y = rotY;
+  group.scale.setScalar(scale);
+  group.visible = false;
+
+  const is2D = style !== '3d';
+  const sasuke = is2D ? createSasuke(opts.sasukeOpts || opts.kuroOpts || {}) : createSasuke3D(opts.sasukeOpts || opts.kuroOpts || {});
+  group.add(sasuke.root);
+  const shadow = contactShadow(group, 0, 0, 0.9, 0.6, 0.015);
+  const puffs = _mkPuffPool();
+  group.add(puffs.grp);
+
+  const props = {};
+  if (type === 'bike_wipeout') { props.bike = _buildMiniBike(); group.add(props.bike.g); }
+  else if (type === 'tomato_chase') { props.tomato = _buildTomato(0.19); group.add(props.tomato); }
+  else if (type === 'banana_slip') { props.peel = _buildBananaPeel(); props.peel.scale.setScalar(1.38); props.peel.position.set(0, 0, 0); group.add(props.peel); }
+  else if (type === 'box_stack') { props.stack = _buildBoxStack(); group.add(props.stack.g); }
+  else if (type === 'wind_umbrella' || type === 'parachute_drop') { props.umb = _buildUmbrella(type === 'parachute_drop' ? '#EC4899' : '#7C3AED'); group.add(props.umb.g); }
+  else if (type === 'scooter_wobble') { props.scooter = _buildMiniScooter(); group.add(props.scooter.g); }
+  else if (type === 'crow_snack_heist') { props.crow = _buildCrow(); props.snack = _buildTomato(0.10); group.add(props.crow.g, props.snack); }
+  else if (type === 'skateboard_split') { props.board = _buildSkateboard(); group.add(props.board.g); }
+
+  // local alias for internal gag choreography
+  const kuro = sasuke;
+  const cl = (v) => Math.max(0, Math.min(1, v));
+  const es = (v) => v * v * (3 - 2 * v);
+  const ph = (k, a, b) => cl((k - a) / (b - a));
+
+  function update2D(t) {
+    if (t < start || t > end) { group.visible = false; return false; }
+    group.visible = true;
+    const k = cl((t - start) / dur);
+    const localT = t - start;
+    const zFront = 0.14;
+    let sx = 0, sz = 0, puffK = 0, px = 0, py = 0, pz = 0;
+
+    sasuke.root.rotation.set(0, 0, 0);
+    sasuke.root.position.set(0, 0, zFront);
+    const pose = (p, tilt = 0, cam = null) => {
+      sasuke.update({ ...p, billboard: false }, t, cam, []);
+      sasuke.bodyMesh.rotation.z = tilt;
+    };
+
+    if (type === 'bike_wipeout') {
+      const bike = props.bike; bike.g.rotation.set(0, Math.PI / 2, 0);
+      if (k < 0.48) {
+        const x = -2.2 + (k / 0.48) * 1.9;
+        bike.g.position.set(x, 0, 0); bike.wRear.rotation.x = bike.wFront.rotation.x = localT * 14;
+        sasuke.root.position.set(x - 0.08, 0.28, zFront);
+        pose({ ...walkPose(t, 1.5), lArm: [0.5, 0.35], rArm: [0.72, 0.35], expr: 'DEADPAN' }, -0.06);
+        sx = x;
+      } else if (k < 0.78) {
+        const fk = ph(k, 0.48, 0.78);
+        bike.g.position.set(-0.3 + fk * 0.15, Math.sin(fk * Math.PI) * 0.65, 0);
+        bike.g.rotation.set(0, Math.PI / 2, -fk * 1.65);
+        const kx = -0.3 + fk * 0.20;
+        sasuke.root.position.set(kx, Math.sin(fk * Math.PI) * 1.35, zFront);
+        pose({ ...POSES.armsUp, expr: 'SHOCKED', sweat: true }, -fk * 1.7);
+        sx = kx;
+      } else {
+        const lk = ph(k, 0.78, 1.0);
+        bike.g.position.set(-0.15, 0.14, 0); bike.g.rotation.set(0, Math.PI / 2, -1.65);
+        sasuke.root.position.set(-0.10, 0.12, zFront);
+        pose({ ...POSES.panic(t), expr: lk > 0.45 ? 'ANGRY' : 'GRIMACE', rage: lk > 0.45 }, -Math.PI * 0.48 + (lk > 0.4 ? Math.sin(t * 24) * 0.04 : 0));
+        sx = -0.10; puffK = ph(k, 0.78, 0.96); px = 0.25; py = 0.02;
+      }
+    } else if (type === 'invisible_trip') {
+      if (k < 0.46) {
+        const x = -1.9 + (k / 0.46) * 1.8;
+        sasuke.root.position.set(x, 0, zFront);
+        pose({ ...walkPose(t, 1.25), expr: 'DEADPAN' });
+        sx = x;
+      } else if (k < 0.70) {
+        const fk = ph(k, 0.46, 0.70);
+        const x = -0.1 + fk * 0.6;
+        sasuke.root.position.set(x, Math.sin(fk * Math.PI) * 0.6, zFront);
+        pose({ ...POSES.armsUp, expr: 'SHOCKED', sweat: true }, -fk * 1.55);
+        sx = x;
+      } else {
+        const lk = ph(k, 0.70, 1.0);
+        sasuke.root.position.set(0.5, 0.12, zFront);
+        pose({ ...POSES.panic(t), expr: lk > 0.35 ? 'ANGRY' : 'GRIMACE', rage: lk > 0.35 }, -Math.PI * 0.46 + es(ph(lk, 0.4, 0.8)) * 0.35);
+        sx = 0.5; puffK = ph(k, 0.70, 0.92); px = 0.5; py = 0.02;
+      }
+    } else if (type === 'tomato_chase') {
+      const tom = props.tomato;
+      const tx = -1.4 + Math.min(1, k * 1.1) * 3.2;
+      tom.position.set(tx, 0.19 + Math.abs(Math.sin(k * Math.PI * 6)) * 0.15, 0.1); tom.rotation.z = -k * 16;
+      if (k < 0.58) {
+        const x = -2.2 + (k / 0.58) * 2.2;
+        sasuke.root.position.set(x, 0, zFront);
+        pose({ ...walkPose(t, 2.2), expr: 'ANGRY', rage: k > 0.35 }, -0.18);
+        sx = x;
+      } else {
+        const dk = ph(k, 0.58, 1.0);
+        const x = es(Math.min(1, dk * 1.4)) * 0.85;
+        sasuke.root.position.set(x, dk < 0.35 ? Math.sin((dk / 0.35) * Math.PI) * 0.55 : 0.12, zFront);
+        pose({ ...POSES.armsUp, expr: dk > 0.45 ? 'ANGRY' : 'SHOCKED', rage: dk > 0.45 }, -Math.PI * 0.46);
+        sx = x; puffK = ph(k, 0.70, 0.92); px = x; py = 0.02;
+      }
+    } else if (type === 'banana_slip') {
+      const peel = props.peel;
+      if (k < 0.42) {
+        const x = -1.9 + (k / 0.42) * 1.9;
+        peel.position.set(0, 0, 0); peel.rotation.set(0, 0, 0);
+        sasuke.root.position.set(x, 0, zFront);
+        pose({ ...walkPose(t, 1.3), expr: 'SMUG' });
+        sx = x;
+      } else if (k < 0.72) {
+        const fk = ph(k, 0.42, 0.72);
+        peel.position.set(-fk * 0.95, Math.sin(fk * Math.PI) * 1.0, 0.2); peel.rotation.z = fk * 10;
+        sasuke.root.position.set(fk * 0.25, Math.sin(fk * Math.PI) * 1.3, zFront);
+        pose({ ...POSES.armsUp, expr: 'SHOCKED', sweat: true }, fk * Math.PI * 0.52);
+        sx = fk * 0.25;
+      } else {
+        const lk = ph(k, 0.72, 1.0);
+        peel.position.set(-0.95, 0, 0.2); peel.rotation.set(0, 0.5, 0);
+        sasuke.root.position.set(0.25, 0.06, zFront);
+        pose({ ...POSES.sit, expr: lk > 0.4 ? 'ANGRY' : 'GRIMACE', rage: lk > 0.4 }, Math.sin(t * 20) * 0.03 * (1 - lk));
+        sx = 0.25; puffK = ph(k, 0.72, 0.94); px = 0.25; py = 0.02;
+      }
+    } else if (type === 'box_stack') {
+      const { g: sg, boxes } = props.stack;
+      if (k < 0.52) {
+        const x = -1.9 + (k / 0.52) * 1.9;
+        sasuke.root.position.set(x, 0, zFront);
+        sg.position.set(x + 0.34, 0.72, 0.28); sg.rotation.set(0, 0, 0);
+        boxes.forEach((b, i) => { b.position.set(Math.sin(localT * 9 + i) * 0.04 * (i + 1), i * 0.26, 0); b.rotation.z = Math.sin(localT * 8 + i) * 0.06 * i; });
+        pose({ ...walkPose(t, 1.2), lArm: [0.35, 0.45], rArm: [0.35, 0.45], expr: 'DEADPAN' });
+        sx = x;
+      } else {
+        const fk = ph(k, 0.52, 1.0); const drop = es(Math.min(1, fk * 2.1));
+        sasuke.root.position.set(drop * 0.25, 0.05, zFront);
+        sg.position.set(drop * 0.35, Math.max(0.14, 0.72 * (1 - drop)), 0.25);
+        boxes.forEach((b, i) => {
+          b.position.set((i - 1.5) * drop * 0.38, i * 0.26 * (1 - drop), (i % 2 ? 1 : -1) * drop * 0.28);
+          b.rotation.set(drop * i * 0.5, drop * 0.7, drop * (i % 2 ? -1 : 1) * 1.1);
+        });
+        pose({ ...POSES.sit, expr: drop > 0.7 ? 'DEADPAN' : 'SHOCKED', sweat: true }, drop * 0.25);
+        sx = drop * 0.25; puffK = ph(k, 0.68, 0.90); px = 0.25; py = 0.02;
+      }
+    } else if (type === 'wind_umbrella') {
+      const { g: ug, dome } = props.umb;
+      if (k < 0.72) {
+        const fk = ph(k, 0, 0.72);
+        const lift = fk > 0.28 ? Math.sin(ph(fk, 0.28, 1.0) * Math.PI) * 1.55 : 0;
+        const x = -1.7 + fk * 2.1;
+        sasuke.root.position.set(x, lift, zFront);
+        dome.scale.y = fk > 0.25 ? -0.85 : 1.0;
+        ug.position.set(x + 0.12, lift + 1.05, 0.05); ug.rotation.z = fk > 0.25 ? -0.22 : 0;
+        pose({ ...(fk > 0.26 ? POSES.panic(t) : walkPose(t, 1.1)), rArm: [0.35, -0.88], expr: fk > 0.26 ? 'SHOCKED' : 'DEADPAN', sweat: fk > 0.26 }, fk > 0.3 ? Math.sin(localT * 10) * 0.2 : 0);
+        sx = x;
+      } else {
+        const lk = ph(k, 0.72, 1.0);
+        ug.position.set(0.65 + lk * 1.1, 0.35 + lk * 1.5, -lk * 0.3); ug.rotation.z = lk * 3.5;
+        sasuke.root.position.set(0.4, 0.08, zFront);
+        pose({ ...POSES.sit, expr: lk > 0.45 ? 'ANGRY' : 'GRIMACE', rage: lk > 0.45 }, Math.sin(t * 20) * 0.03 * (1 - lk));
+        sx = 0.4; puffK = ph(k, 0.72, 0.94); px = 0.4; py = 0.02;
+      }
+    } else if (type === 'scooter_wobble') {
+      const sc = props.scooter; sc.g.rotation.y = Math.PI / 2;
+      if (k < 0.55) {
+        const x = -2.2 + (k / 0.55) * 2.2;
+        const wob = k > 0.28 ? Math.sin(localT * 42) * 0.14 * ph(k, 0.28, 0.55) : 0;
+        sc.g.position.set(x, 0, 0); sc.g.rotation.z = wob; sc.wf.rotation.x = sc.wr.rotation.x = localT * 16;
+        sasuke.root.position.set(x, 0.12, zFront);
+        pose({ ...POSES.holdFront, expr: k > 0.3 ? 'SHOCKED' : 'SMUG', sweat: k > 0.3 }, wob);
+        sx = x;
+      } else {
+        const fk = ph(k, 0.55, 1.0);
+        sc.g.position.set(fk * 3.4, 0, 0); sc.g.rotation.z = 0; sc.wf.rotation.x = sc.wr.rotation.x = localT * 24;
+        const fall = es(ph(fk, 0.2, 0.6));
+        sasuke.root.position.set(0, Math.max(0, 0.18 * (1 - fall)), zFront);
+        pose({ ...(fk < 0.2 ? POSES.idle : POSES.sit), expr: fk < 0.25 ? 'DEADPAN' : 'GRIMACE' }, fall * 0.12);
+        sx = 0; puffK = ph(fk, 0.52, 0.85); px = 0; py = 0.02;
+      }
+    } else if (type === 'parkour_fail') {
+      if (k < 0.28) {
+        const x = -1.9 + (k / 0.28) * 1.4;
+        sasuke.root.position.set(x, 0, zFront);
+        pose({ ...walkPose(t, 2.0), expr: 'SMUG' }, -0.14);
+        sx = x;
+      } else if (k < 0.68) {
+        const fk = ph(k, 0.28, 0.68);
+        const x = -0.5 + fk * 1.0;
+        sasuke.root.position.set(x, Math.sin(fk * Math.PI) * 1.65, zFront);
+        pose({ ...POSES.armsUp, expr: fk > 0.55 ? 'SHOCKED' : 'SMUG' }, -fk * Math.PI * 1.85);
+        sx = x;
+      } else {
+        const lk = ph(k, 0.68, 1.0);
+        const bounce = lk < 0.28 ? Math.sin((lk / 0.28) * Math.PI) * 0.30 : 0;
+        sasuke.root.position.set(0.5, 0.12 + bounce, zFront);
+        pose({ ...POSES.panic(t), expr: lk > 0.3 ? 'ANGRY' : 'GRIMACE', rage: lk > 0.3 }, -Math.PI * 0.45);
+        sx = 0.5; puffK = ph(k, 0.68, 0.90); px = 0.5; py = 0.02;
+      }
+    } else if (type === 'crow_snack_heist') {
+      const { g: cg, wL, wR } = props.crow; const sn = props.snack;
+      wL.rotation.z = Math.sin(localT * 24) * 0.55; wR.rotation.z = -Math.sin(localT * 24) * 0.55;
+      if (k < 0.42) {
+        sasuke.root.position.set(0.15, 0, zFront);
+        sn.position.set(0.32, 0.95, 0.28);
+        const ck = ph(k, 0.10, 0.42);
+        cg.position.set(2.2 - ck * 1.88, 2.25 - ck * 1.25, 0.28); cg.rotation.y = -Math.PI * 0.5;
+        pose({ ...POSES.holdFront, expr: 'HAPPY' });
+        sx = 0.15;
+      } else {
+        const ck = ph(k, 0.42, 1.0);
+        const cx = 0.32 - ck * 2.1, cy = 1.0 + ck * 1.3;
+        cg.position.set(cx, cy, 0.28); cg.rotation.y = -Math.PI * 0.5;
+        sn.position.set(cx - 0.18, cy - 0.04, 0.28);
+        const x = 0.15 - Math.max(0, ck - 0.1) * 1.6;
+        sasuke.root.position.set(x, 0, zFront);
+        pose({ ...walkPose(t, 2.4), ...POSES.armsUp, expr: 'ANGRY', rage: true }, 0.15);
+        sx = x;
+      }
+    } else if (type === 'skateboard_split') {
+      const bd = props.board; bd.g.rotation.y = Math.PI / 2;
+      if (k < 0.46) {
+        const x = -2.0 + (k / 0.46) * 2.0;
+        bd.g.position.set(x, 0, 0); bd.wheels.forEach(w => { w.rotation.x = localT * 18; });
+        sasuke.root.position.set(x, 0.09, zFront);
+        pose({ ...POSES.shrug, expr: 'SMUG' });
+        sx = x;
+      } else {
+        const fk = ph(k, 0.46, 1.0); const drop = es(Math.min(1, fk * 2.4));
+        bd.g.position.set(fk * 3.1, Math.sin(Math.min(1, fk * 1.4) * Math.PI) * 0.35, 0); bd.g.rotation.z = fk * 6;
+        sasuke.root.position.set(0, 0.06, zFront);
+        pose({ ...POSES.sit, lLeg: [-0.45 * drop, 0], rLeg: [0.45 * drop, 0], expr: drop < 0.55 ? 'SHOCKED' : 'DEADPAN', sweat: drop > 0.5 });
+        sx = 0; puffK = ph(fk, 0.28, 0.60); px = 0; py = 0.02;
+      }
+    } else if (type === 'parachute_drop') {
+      const { g: ug, dome } = props.umb; dome.scale.setScalar(0.85);
+      if (k < 0.64) {
+        const dk = ph(k, 0, 0.64); const y = (1 - dk) * 3.2; const sway = Math.sin(localT * 6) * 0.32;
+        sasuke.root.position.set(sway, y, zFront);
+        ug.position.set(sway, y + 1.05, 0.02); ug.rotation.z = -sway * 0.35;
+        pose({ ...POSES.armsUp, expr: 'DEADPAN' }, -sway * 0.15);
+        sx = sway;
+      } else {
+        const lk = ph(k, 0.64, 1.0);
+        ug.position.set(0.35 + lk * 0.55, 0.18, 0.05); ug.rotation.z = -1.2;
+        sasuke.root.position.set(0, 0.06, zFront);
+        pose({ ...POSES.sit, expr: lk > 0.35 ? 'SMUG' : 'SHOCKED' });
+        sx = 0; puffK = ph(k, 0.64, 0.88); px = 0; py = 0.02;
+      }
+    } else if (type === 'moonwalk_bonk') {
+      if (k < 0.56) {
+        const x = 1.6 - (k / 0.56) * 1.7;
+        sasuke.root.position.set(x, 0, zFront);
+        pose({ ...walkPose(t, -1.2), expr: 'SMUG' }, 0.08);
+        sx = x;
+      } else {
+        const fk = ph(k, 0.56, 1.0); const drop = es(ph(fk, 0.15, 0.55));
+        sasuke.root.position.set(-0.1, 0.10 * drop, zFront);
+        pose({ ...POSES.idle, expr: fk < 0.3 ? 'SHOCKED' : 'DEADPAN' }, drop * Math.PI * 0.48);
+        sx = -0.1; puffK = ph(fk, 0.52, 0.80); px = -0.4; py = 0.02;
+      }
+    }
+
+    shadow.position.x = sx;
+    shadow.position.z = sz;
+    puffs.update(puffK, px, py, pz);
+    return true;
+  }
+
+  function update(t) {
+    if (is2D) return update2D(t);
+    if (t < start || t > end) { group.visible = false; return false; }
+    group.visible = true;
+    const k = cl((t - start) / dur);
+    const localT = t - start;
+    const walkS = Math.sin(localT * 10);
+    // default shadow position tracks kuro.root.position.x/z
+    let sx = 0, sz = 0, puffK = 0, px = 0, py = 0, pz = 0;
+
+    // Reset kuro travel rotation: travel along +X inside the cameo group (kuro faces +Z normally, so turn +PI/2 to walk along +X!)
+    kuro.root.rotation.set(0, Math.PI / 2, 0);
+    kuro.root.position.set(0, 0, 0);
+
+    if (type === 'bike_wipeout') {
+      const bike = props.bike;
+      bike.g.rotation.set(0, Math.PI / 2, 0);
+      if (k < 0.48) {
+        const x = -2.6 + (k / 0.48) * 2.25;
+        bike.g.position.set(x, 0, 0);
+        bike.wRear.rotation.x = bike.wFront.rotation.x = localT * 14;
+        kuro.root.position.set(x - 0.10, 0.24, 0);
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], torsoRot: [0.34, 0, 0], headRot: [-0.22, -0.3, 0],
+          lArm: [-1.02, 0, -0.14], lElbow: [-0.28, 0, 0], rArm: [-1.02, 0, 0.14], rElbow: [-0.28, 0, 0],
+          lLeg: [-0.62 + walkS * 0.25, 0, 0], lKnee: [1.08, 0, 0], rLeg: [-0.62 - walkS * 0.25, 0, 0], rKnee: [1.08, 0, 0],
+          expr: 'DEADPAN', tailWave: localT * 16,
+        });
+        sx = x;
+      } else if (k < 0.78) {
+        // cartoonish hit-nothing arc tumble!
+        const fk = ph(k, 0.48, 0.78);
+        const bx = -0.35 + fk * 0.55, by = Math.sin(fk * Math.PI) * 0.65;
+        bike.g.position.set(bx, by, 0);
+        bike.g.rotation.set(0, Math.PI / 2, -fk * 1.65);
+        const kx = -0.35 + fk * 1.30, ky = Math.sin(fk * Math.PI) * 1.35;
+        kuro.root.position.set(kx, Math.max(0, ky), 0);
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], bodyRot: [fk * Math.PI * 1.5, 0, fk * 0.45],
+          lArm: [-2.4, 0, -0.7], rArm: [-2.4, 0, 0.7],
+          lLeg: [-0.8, 0, -0.3], rLeg: [0.5, 0, 0.3],
+          expr: 'SHOCKED', sweat: true, tailWave: localT * 24,
+        });
+        sx = kx;
+      } else {
+        // starfish flop + tiny twitch (stays neatly centered inside the frame!)
+        const lk = ph(k, 0.78, 1.0);
+        const twitch = lk < 0.4 ? Math.sin(lk * 30) * 0.22 : 0;
+        bike.g.position.set(0.20, 0.14, 0);
+        bike.g.rotation.set(0, Math.PI / 2, -1.65);
+        kuro.root.position.set(0.95, 0, 0);
+        kuro.setPose({
+          bodyPos: [0, 0.16, 0], bodyRot: [Math.PI * 0.5, 0, 0],
+          headRot: [-0.25, 0, 0],
+          lArm: [-2.8, 0, -0.9], rArm: [-2.8, 0, 0.9],
+          lLeg: [0.1, 0, -0.45 + twitch], rLeg: [0.1, 0, 0.45 - twitch],
+          expr: 'DIZZY',
+        });
+        sx = 0.95; puffK = ph(k, 0.78, 0.96); px = 0.95; py = 0.02; pz = 0;
+      }
+    } else if (type === 'invisible_trip') {
+      if (k < 0.45) {
+        const x = -2.4 + (k / 0.45) * 2.2;
+        kuro.root.position.set(x, Math.abs(Math.cos(localT * 10)) * 0.04, 0);
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], torsoRot: [0.06, 0, 0], headRot: [0.04, -0.25, 0],
+          lArm: [-0.3, 0, -0.15], rArm: [-0.3, 0, 0.15],
+          lLeg: [walkS * 0.48, 0, 0], lKnee: [Math.max(0, -walkS) * 0.45, 0, 0],
+          rLeg: [-walkS * 0.48, 0, 0], rKnee: [Math.max(0, walkS) * 0.45, 0, 0],
+          expr: 'DEADPAN', tailWave: localT * 10,
+        });
+        sx = x;
+      } else if (k < 0.68) {
+        const fk = ph(k, 0.45, 0.68);
+        const x = -0.2 + fk * 1.1;
+        kuro.root.position.set(x, Math.sin(fk * Math.PI) * 0.52, 0);
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], bodyRot: [es(fk) * Math.PI * 0.52, 0, 0],
+          lArm: [-2.2 + Math.sin(localT * 30) * 0.6, 0, -0.5],
+          rArm: [-2.2 - Math.sin(localT * 30) * 0.6, 0, 0.5],
+          lLeg: [-0.3, 0, 0], lKnee: [0.8, 0, 0], rLeg: [0.4, 0, 0],
+          expr: 'SHOCKED', sweat: true,
+        });
+        sx = x;
+      } else {
+        const rk = ph(k, 0.68, 1.0);
+        const lift = rk > 0.35 ? es(ph(rk, 0.35, 0.6)) : 0;
+        kuro.root.position.set(0.9, 0, 0);
+        kuro.root.rotation.y = Math.PI * 0.5 - lift * 0.85;
+        kuro.setPose({
+          bodyPos: [0, 0.16, 0], bodyRot: [Math.PI * 0.5, 0, 0],
+          torsoRot: [-lift * 0.42, 0, 0], headRot: [-lift * 0.85, 0, 0],
+          lArm: [-2.8, 0, -0.6], rArm: [-2.8, 0, 0.6],
+          expr: rk > 0.4 ? 'ANGRY' : 'GRIMACE', rage: rk > 0.45,
+        });
+        sx = 0.9; puffK = ph(k, 0.68, 0.90); px = 1.1; py = 0.02; pz = 0;
+      }
+    } else if (type === 'tomato_chase') {
+      const tom = props.tomato;
+      const tk = Math.min(1, k * 1.12);
+      const tx = -1.6 + tk * 4.4;
+      tom.position.set(tx, 0.19 + Math.abs(Math.sin(tk * Math.PI * 6)) * 0.14, 0);
+      tom.rotation.z = -tk * 16;
+      if (k < 0.58) {
+        const x = -2.8 + (k / 0.58) * 3.1;
+        kuro.root.position.set(x, Math.abs(Math.sin(localT * 14)) * 0.08, 0);
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], torsoRot: [0.42, 0, 0], headRot: [-0.28, 0, 0],
+          lArm: [0.7, 0, -0.25], rArm: [-0.8, 0, 0.25],
+          lLeg: [Math.sin(localT * 15) * 0.68, 0, 0], rLeg: [-Math.sin(localT * 15) * 0.68, 0, 0],
+          expr: 'ANGRY', rage: k > 0.35, tailWave: localT * 20,
+        });
+        sx = x;
+      } else {
+        const dk = ph(k, 0.58, 1.0);
+        const x = 0.3 + es(Math.min(1, dk * 1.5)) * 1.55;
+        const air = dk < 0.35 ? Math.sin((dk / 0.35) * Math.PI) * 0.55 : 0;
+        kuro.root.position.set(x, air, 0);
+        kuro.setPose({
+          bodyPos: [0, dk < 0.35 ? 0.69 : 0.17, 0], bodyRot: [Math.PI * 0.5, 0, 0],
+          headRot: [-0.65, 0, 0],
+          lArm: [-2.9, 0, -0.15], rArm: [-2.9, 0, 0.15],
+          lLeg: [0.15, 0, -0.15], rLeg: [0.15, 0, 0.15],
+          expr: dk < 0.6 ? 'SHOCKED' : 'ANGRY', rage: dk >= 0.6,
+        });
+        sx = x; puffK = ph(k, 0.72, 0.94); px = x + 0.2; py = 0.02;
+      }
+    } else if (type === 'banana_slip') {
+      const peel = props.peel;
+      if (k < 0.42) {
+        const x = -2.0 + (k / 0.42) * 2.0;
+        peel.position.set(0, 0, 0); peel.rotation.set(0, 0, 0);
+        kuro.root.position.set(x, Math.abs(Math.cos(localT * 9)) * 0.03, 0);
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], headRot: [0.18, -0.3, 0],
+          lArm: [-0.5, 0, -0.12], lElbow: [-0.9, 0, 0], rArm: [walkS * 0.35, 0, 0.15],
+          lLeg: [walkS * 0.45, 0, 0], rLeg: [-walkS * 0.45, 0, 0],
+          expr: 'SMUG', tailWave: localT * 8,
+        });
+        sx = x;
+      } else if (k < 0.70) {
+        const fk = ph(k, 0.42, 0.70);
+        const y = Math.sin(fk * Math.PI) * 1.15;
+        peel.position.set(-fk * 0.9, Math.sin(fk * Math.PI) * 0.9, 0.25);
+        peel.rotation.z = fk * 10;
+        kuro.root.position.set(fk * 0.2, y, 0);
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], bodyRot: [-fk * Math.PI * 0.48, 0, 0],
+          lArm: [-2.6, 0, -0.8], rArm: [-2.6, 0, 0.8],
+          lLeg: [-1.15, 0, -0.15], rLeg: [-1.05, 0, 0.15],
+          expr: 'SHOCKED', sweat: true,
+        });
+        sx = fk * 0.2;
+      } else {
+        peel.position.set(-0.9, 0, 0.25); peel.rotation.set(0, 0.6, 0);
+        kuro.root.position.set(0.2, 0, 0);
+        kuro.root.rotation.y = Math.PI * 0.5 - 0.7;
+        kuro.setPose({
+          bodyPos: [0, 0.22, 0], bodyRot: [-0.15, 0, 0], headRot: [0.05, 0, 0.18 * Math.sin(localT * 10)],
+          lArm: [0.2, 0, -0.55], rArm: [0.2, 0, 0.55],
+          lLeg: [-1.45, 0, -0.25], rLeg: [-1.45, 0, 0.25],
+          expr: 'DIZZY',
+        });
+        sx = 0.2; puffK = ph(k, 0.70, 0.92); px = 0.2; py = 0.02;
+      }
+    } else if (type === 'box_stack') {
+      const { g: sg, boxes } = props.stack;
+      if (k < 0.52) {
+        const x = -2.3 + (k / 0.52) * 2.1;
+        kuro.root.position.set(x, Math.abs(Math.cos(localT * 9)) * 0.03, 0);
+        sg.position.set(x + 0.34, 0.78, 0);
+        sg.rotation.set(0, 0, 0);
+        boxes.forEach((b, i) => { b.position.set(Math.sin(localT * 9 + i) * 0.04 * (i + 1), i * 0.26, 0); b.rotation.z = Math.sin(localT * 8 + i) * 0.06 * i; });
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], lArm: [-1.15, 0, -0.1], rArm: [-1.15, 0, 0.1],
+          lLeg: [walkS * 0.4, 0, 0], rLeg: [-walkS * 0.4, 0, 0],
+          expr: 'DEADPAN',
+        });
+        sx = x;
+      } else {
+        const fk = ph(k, 0.52, 1.0);
+        const drop = es(Math.min(1, fk * 2.2));
+        kuro.root.position.set(-0.2 + drop * 0.4, 0, 0);
+        kuro.root.rotation.y = Math.PI * 0.5 - drop * 0.4;
+        sg.position.set(-0.2 + drop * 0.45, Math.max(0.14, 0.78 * (1 - drop)), 0);
+        boxes.forEach((b, i) => {
+          b.position.set((i - 1.5) * drop * 0.38, i * 0.26 * (1 - drop) + (i === 3 ? 0 : 0), (i % 2 ? 1 : -1) * drop * 0.32);
+          b.rotation.set(drop * i * 0.5, drop * 0.8, drop * (i % 2 ? -1 : 1) * 1.1);
+        });
+        kuro.setPose({
+          bodyPos: [0, Math.max(0.20, 0.69 - drop * 0.49), 0], bodyRot: [-drop * 1.25, 0, 0],
+          lArm: [-2.4, 0, -0.5], rArm: [-2.4, 0, 0.5],
+          lLeg: [-drop * 1.1, 0, -0.2], rLeg: [-drop * 1.1, 0, 0.2],
+          expr: 'SHOCKED', sweat: true,
+        });
+        sx = 0.2; puffK = ph(k, 0.68, 0.90); px = 0.2; py = 0.02;
+      }
+    } else if (type === 'wind_umbrella') {
+      const { g: ug, dome } = props.umb;
+      if (k < 0.72) {
+        const fk = ph(k, 0, 0.72);
+        const lift = fk > 0.28 ? Math.sin(ph(fk, 0.28, 1.0) * Math.PI) * 1.65 : 0;
+        const x = -2.2 + fk * 2.8;
+        kuro.root.position.set(x, lift, 0);
+        kuro.root.rotation.y = Math.PI * 0.5 + (fk > 0.35 ? ph(fk, 0.35, 1.0) * Math.PI * 2 : 0);
+        dome.scale.y = fk > 0.25 ? -0.85 : 1.0;
+        ug.position.set(x, lift + 1.05, 0);
+        ug.rotation.z = fk > 0.25 ? -0.25 : 0;
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], rArm: [-2.9, 0, 0.1], lArm: [-0.8, 0, -0.55],
+          lLeg: [fk > 0.3 ? Math.sin(localT * 18) * 0.5 : walkS * 0.4, 0, 0],
+          rLeg: [fk > 0.3 ? -Math.sin(localT * 18) * 0.5 : -walkS * 0.4, 0, 0],
+          expr: fk > 0.26 ? 'SHOCKED' : 'DEADPAN', sweat: fk > 0.26, tailWave: localT * 24,
+        });
+        sx = x;
+      } else {
+        const lk = ph(k, 0.72, 1.0);
+        ug.position.set(0.85 + lk * 1.2, 0.35 + lk * 1.6, -lk * 0.4);
+        ug.rotation.z = lk * 3.5;
+        kuro.root.position.set(0.6, 0, 0);
+        kuro.setPose({
+          bodyPos: [0, 0.18, 0], bodyRot: [Math.PI * 0.5, 0, 0],
+          lArm: [-2.5, 0, -0.9], rArm: [-2.5, 0, 0.9],
+          expr: 'DIZZY',
+        });
+        sx = 0.6; puffK = ph(k, 0.72, 0.93); px = 0.6; py = 0.02;
+      }
+    } else if (type === 'scooter_wobble') {
+      const sc = props.scooter;
+      sc.g.rotation.y = Math.PI / 2;
+      if (k < 0.55) {
+        const x = -2.8 + (k / 0.55) * 2.8;
+        const wob = k > 0.28 ? Math.sin(localT * 42) * 0.22 * ph(k, 0.28, 0.55) : 0;
+        sc.g.position.set(x, 0, 0); sc.g.rotation.z = wob;
+        sc.wf.rotation.x = sc.wr.rotation.x = localT * 16;
+        kuro.root.position.set(x, 0.12, 0);
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], bodyRot: [0, 0, wob],
+          lArm: [-0.95, 0, -0.15], rArm: [-0.95, 0, 0.15],
+          lLeg: [-0.15, 0, 0], rLeg: [0.25, 0, 0],
+          expr: k > 0.3 ? 'SHOCKED' : 'SMUG', sweat: k > 0.3, tailWave: localT * 18,
+        });
+        sx = x;
+      } else {
+        const fk = ph(k, 0.55, 1.0);
+        sc.g.position.set(fk * 3.8, 0, 0); sc.g.rotation.z = 0;
+        sc.wf.rotation.x = sc.wr.rotation.x = localT * 24;
+        const fall = es(ph(fk, 0.22, 0.60));
+        kuro.root.position.set(0.05, Math.max(0, 0.32 * (1 - fall)), 0);
+        kuro.setPose({
+          bodyPos: [0, 0.69 - fall * 0.47, 0], bodyRot: [-fall * 1.4, 0, 0],
+          lArm: [-2.4, 0, -0.6], rArm: [-2.4, 0, 0.6],
+          expr: fk < 0.25 ? 'DEADPAN' : 'GRIMACE',
+        });
+        sx = 0.05; puffK = ph(fk, 0.55, 0.85); px = 0.05; py = 0.02;
+      }
+    } else if (type === 'parkour_fail') {
+      if (k < 0.28) {
+        const x = -2.2 + (k / 0.28) * 1.6;
+        kuro.root.position.set(x, 0, 0);
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], torsoRot: [0.4, 0, 0],
+          lArm: [0.6, 0, -0.2], rArm: [-0.7, 0, 0.2],
+          lLeg: [Math.sin(localT * 14) * 0.6, 0, 0], rLeg: [-Math.sin(localT * 14) * 0.6, 0, 0],
+          expr: 'SMUG', tailWave: localT * 18,
+        });
+        sx = x;
+      } else if (k < 0.68) {
+        const fk = ph(k, 0.28, 0.68);
+        const x = -0.6 + fk * 1.7;
+        const y = Math.sin(fk * Math.PI) * 1.7;
+        kuro.root.position.set(x, y, 0);
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], bodyRot: [fk * Math.PI * 1.62, 0, 0],
+          lArm: [-2.2, 0, -0.4], rArm: [-2.2, 0, 0.4],
+          lLeg: [-1.1, 0, 0], lKnee: [1.4, 0, 0], rLeg: [-1.1, 0, 0], rKnee: [1.4, 0, 0],
+          expr: fk > 0.55 ? 'SHOCKED' : 'SMUG',
+        });
+        sx = x;
+      } else {
+        const lk = ph(k, 0.68, 1.0);
+        const bounce = lk < 0.3 ? Math.sin((lk / 0.3) * Math.PI) * 0.32 : 0;
+        kuro.root.position.set(0.75, bounce, 0);
+        kuro.root.rotation.y = Math.PI * 0.5 - 0.62;
+        kuro.setPose({
+          bodyPos: [0, 0.16, 0], bodyRot: [Math.PI * 0.5, 0, 0], headRot: [-0.95, 0, 0],
+          lArm: [-2.9, 0, -0.5], rArm: [-2.2, 0, 0.4],
+          expr: 'ANGRY', rage: lk > 0.3,
+        });
+        sx = 0.75; puffK = ph(k, 0.68, 0.90); px = 0.75; py = 0.02;
+      }
+    } else if (type === 'crow_snack_heist') {
+      const { g: cg, wL, wR } = props.crow;
+      const sn = props.snack;
+      wL.rotation.z = Math.sin(localT * 24) * 0.55;
+      wR.rotation.z = -Math.sin(localT * 24) * 0.55;
+      if (k < 0.42) {
+        kuro.root.position.set(-0.2, 0, 0);
+        kuro.root.rotation.y = 0.25;
+        sn.position.set(-0.04, 1.02, 0.30);
+        const ck = ph(k, 0.12, 0.42);
+        cg.position.set(2.4 - ck * 2.44, 2.3 - ck * 1.24, 0.30);
+        cg.rotation.y = -Math.PI * 0.5;
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], rArm: [-1.05, 0, 0.12], rElbow: [-0.95, 0, 0],
+          expr: 'HAPPY',
+        });
+        sx = -0.2;
+      } else {
+        const ck = ph(k, 0.42, 1.0);
+        const cx = -0.04 - ck * 2.3;
+        const cy = 1.06 + ck * 1.35;
+        cg.position.set(cx, cy, 0.30); cg.rotation.y = -Math.PI * 0.5;
+        sn.position.set(cx - 0.18, cy - 0.04, 0.30);
+        const x = -0.2 - Math.max(0, ck - 0.12) * 2.1;
+        kuro.root.position.set(x, Math.abs(Math.sin(localT * 16)) * 0.06, 0);
+        kuro.root.rotation.y = -Math.PI * 0.5;
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], torsoRot: [0.35, 0, 0], headRot: [-0.4, 0, 0],
+          lArm: [-2.6, 0, -0.3], rArm: [-2.6, 0, 0.3],
+          lLeg: [Math.sin(localT * 16) * 0.68, 0, 0], rLeg: [-Math.sin(localT * 16) * 0.68, 0, 0],
+          expr: 'ANGRY', rage: true, tailWave: localT * 24,
+        });
+        sx = x;
+      }
+    } else if (type === 'skateboard_split') {
+      const bd = props.board;
+      bd.g.rotation.y = Math.PI / 2;
+      if (k < 0.46) {
+        const x = -2.4 + (k / 0.46) * 2.4;
+        bd.g.position.set(x, 0, 0);
+        bd.wheels.forEach(w => { w.rotation.x = localT * 18; });
+        kuro.root.position.set(x, 0.09, 0);
+        kuro.root.rotation.y = 0.25;
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], lArm: [0, 0, -0.55], rArm: [0, 0, 0.55],
+          lLeg: [0, 0, -0.22], rLeg: [0, 0, 0.22],
+          expr: 'SMUG',
+        });
+        sx = x;
+      } else {
+        const fk = ph(k, 0.46, 1.0);
+        const drop = es(Math.min(1, fk * 2.4));
+        bd.g.position.set(fk * 3.4, Math.sin(Math.min(1, fk * 1.4) * Math.PI) * 0.35, 0);
+        bd.g.rotation.z = fk * 6;
+        kuro.root.position.set(0.0, 0, 0);
+        kuro.root.rotation.y = 0.15;
+        kuro.setPose({
+          bodyPos: [0, 0.69 - drop * 0.48, 0],
+          lArm: [-2.0 * (1 - drop) + 0.1, 0, -0.8], rArm: [-2.0 * (1 - drop) + 0.1, 0, 0.8],
+          lLeg: [-0.2, 0, -drop * 1.35], rLeg: [-0.2, 0, drop * 1.35],
+          expr: drop < 0.6 ? 'SHOCKED' : 'DEADPAN', sweat: drop > 0.5,
+        });
+        sx = 0; puffK = ph(fk, 0.28, 0.60); px = 0; py = 0.02;
+      }
+    } else if (type === 'parachute_drop') {
+      const { g: ug, dome } = props.umb;
+      dome.scale.setScalar(0.85);
+      if (k < 0.64) {
+        const dk = ph(k, 0, 0.64);
+        const y = (1 - dk) * 3.6;
+        const sway = Math.sin(localT * 6) * 0.35;
+        kuro.root.position.set(sway, y, 0);
+        kuro.root.rotation.y = sway * 0.4;
+        ug.position.set(sway, y + 1.05, 0);
+        ug.rotation.z = -sway * 0.35;
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], rArm: [-2.95, 0, 0.12], lArm: [-2.95, 0, -0.12],
+          lLeg: [Math.sin(localT * 7) * 0.18, 0, -0.1], rLeg: [-Math.sin(localT * 7) * 0.18, 0, 0.1],
+          expr: 'DEADPAN',
+        });
+        sx = sway;
+      } else {
+        const lk = ph(k, 0.64, 1.0);
+        ug.position.set(0.35 + lk * 0.6, 0.18, 0.1);
+        ug.rotation.z = -1.2;
+        kuro.root.position.set(0, 0, 0);
+        kuro.root.rotation.y = 0.1;
+        kuro.setPose({
+          bodyPos: [0, 0.22, 0], lArm: [0.1, 0, -0.45], rArm: [0.1, 0, 0.45],
+          lLeg: [-1.45, 0, -0.25], rLeg: [-1.45, 0, 0.25],
+          expr: lk > 0.3 ? 'SMUG' : 'SHOCKED',
+        });
+        sx = 0; puffK = ph(k, 0.64, 0.88); px = 0; py = 0.02;
+      }
+    } else if (type === 'moonwalk_bonk') {
+      if (k < 0.56) {
+        const x = 2.0 - (k / 0.56) * 2.1;
+        kuro.root.position.set(x, 0, 0);
+        kuro.root.rotation.y = Math.PI * 0.5;
+        kuro.setPose({
+          bodyPos: [0, 0.69, 0], headRot: [0, -0.35, 0],
+          lArm: [-0.35, 0, -0.2], rArm: [-1.2, 0, 0.15],
+          lLeg: [-walkS * 0.38, 0, 0], lKnee: [Math.max(0, walkS) * 0.55, 0, 0],
+          rLeg: [walkS * 0.38, 0, 0], rKnee: [Math.max(0, -walkS) * 0.55, 0, 0],
+          expr: 'SMUG',
+        });
+        sx = x;
+      } else {
+        const fk = ph(k, 0.56, 1.0);
+        const drop = es(ph(fk, 0.18, 0.58));
+        kuro.root.position.set(-0.1, 0, 0);
+        kuro.root.rotation.y = Math.PI * 0.5;
+        // stiff plank tip-over backward!
+        kuro.setPose({
+          bodyPos: [0, 0.69 - drop * 0.52, 0], bodyRot: [-drop * Math.PI * 0.5, 0, 0],
+          lArm: [0, 0, -0.14], rArm: [0, 0, 0.14],
+          expr: fk < 0.25 ? 'SHOCKED' : 'DEADPAN',
+        });
+        sx = -0.1; puffK = ph(fk, 0.52, 0.80); px = -0.5; py = 0.02;
+      }
+    }
+
+    shadow.position.x = sx;
+    shadow.position.z = sz;
+    puffs.update(puffK, px, py, pz);
+    return true;
+  }
+
+  return { group, sasuke, kuro, props, type, start, end, dur, update, desc: spec.desc };
 }

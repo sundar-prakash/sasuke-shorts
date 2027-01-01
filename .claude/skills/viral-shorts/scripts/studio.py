@@ -663,6 +663,8 @@ def cmd_check(a):
         warnings.append("Math.random() found: use a seeded RNG at build time so every render is identical")
     if js.count("new THREE.PerspectiveCamera") > 0:
         warnings.append("extra PerspectiveCamera found: use studio.camera only")
+    if not re.search(r"\b(createCameo|createSasuke3D|createSasuke|createKuro3D|createKuro)\s*\(", js):
+        warnings.append("no Sasuke cameo found: add a funny 2-3 s 2D createCameo()/createSasuke() easter egg (visual.md 6c)")
     dur = duration(day)
     times = ",".join(f"{t:.2f}" for t in (0.3, dur * 0.5, dur - 0.3))
     shots_dir = day / "qa"

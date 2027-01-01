@@ -147,6 +147,22 @@ thumbSpec: { headline: 'WOULD YOU RIDE THIS?', highlight: 'RIDE', time: 1.3,
 
 During the final outro segment ("Like, follow and subscribe…"), the main character turns to camera and waves or points at the viewer, and a bold end card fades in over the scene: **LIKE · FOLLOW · SUBSCRIBE** on one or two lines, with **@sasuke.explores** under it, centred, high contrast, inside the safe area (keep clear of the bottom 20% and the right edge where the apps put their buttons). Draw it on the 2D overlay the same way captions/titles are drawn in the example, timed from that segment's start in /voice_timings.json. Hold it to the last frame.
 
+## 6c. Easter-egg cameo (every video, 2–3 s, 2D Sasuke)
+
+Import `createCameo, CAMEO_GAGS, randomCameoGag, createSasuke` from `/engine.js`. Place one unpredictable, funny, non-disturbing **2–3 s** **2D Sasuke** cameo in a mid-video or final shot (never inside the first 3 s hook, never covering the hero part, a number, or the caption band):
+```js
+const cameo = createCameo({
+  type: 'bike_wipeout',     // defaults to fast 2D Sasuke; pick a gag NOT in the last 10 history.json easter_egg entries
+  start: 18.0, dur: 2.7,    // 2.0–3.0 s, timed cleanly inside a clear wide/medium shot
+  pos: [1.5, 0, -2.5],      // on the ground/floor where the camera clearly sees him whole
+  rotY: 0, scale: 1.0,      // adjust scale for giant exterior shots
+});
+scene.add(cameo.group);     // or add to the current shot's set group so it hides automatically when sets switch
+// inside onUpdate(t):
+cameo.update(t);
+```
+Built-in slapstick gags (`CAMEO_GAGS`): `bike_wipeout`, `invisible_trip`, `tomato_chase`, `banana_slip`, `box_stack`, `wind_umbrella`, `scooter_wobble`, `parkour_fail`, `crow_snack_heist`, `skateboard_split`, `parachute_drop`, `moonwalk_bonk`. For extra creativity, build a **topic-specific custom gag** with `createSasuke()` and `sasuke.update({...}, t, camera, VOICE)` (e.g., slipping on soap, getting gently spun by a ceiling fan, waving from behind a pipe before tripping)—always funny, wholesome, and physically silly. Stick with **2D Sasuke** (default) because he matches the channel look and renders fastest. Add at most one quiet comic SFX cue (`pop`, `slap`, `skitter`, `whoosh`, gain 0.05–0.10) timed to the fall/impact.
+
 ## 7. Performance and determinism (renders run on a CPU in the cloud)
 - Everything depends only on `t`: no `Math.random()` (seeded RNG at build time), no `Date.now()`, no `performance.now()`.
 - Never create geometries, materials, textures or vectors inside `onUpdate`; pre-allocate.
@@ -162,6 +178,7 @@ These are the mistakes that QA keeps finding. Fixing them in code is far cheaper
 5. Characters stand on the floor (`y = 0` or the surface they are on), are not cut in half by the frame edges unless it is a close-up, and their faces are not in the caption band (62–78% of height).
 6. No character is seen from behind or edge-on (camera within ~35° of their front).
 7a. The end card and the wave appear during the outro segment and stay until the last frame.
+7a-2. A funny, non-disturbing **2–3 s 2D Sasuke cameo** (`createCameo` / `createSasuke`) is wired in, plays in a shot after t = 3 s, stays whole inside the frame, and uses a gag not in the last 10 `history.json` `easter_egg` entries.
 7. Costume/state toggles happen exactly when the story says (e.g. suit on after the line that says so); the two versions are never visible together.
 7b. Every big surface uses `pbr(...)`, the set has an HDRI (`useHDRI`), wide shots have 10+ `loadModel` props with `contactShadow`s, and every held prop is gripped with `handR`/`handL` (no floating props).
 8. Lighting preset matches the time of day of the story beat; night shots still have warm practicals so faces are readable (no muddy black frames).
