@@ -4,8 +4,9 @@ name: Daily Short
 
 on:
   schedule:
-    - cron: "47 1 * * *"         # 01:47 UTC = 07:17 IST (slot A)
-    - cron: "17 12 * * *"        # 12:17 UTC = 17:47 IST (slot B)
+    # Each run starts ~2 h before its posting time (channel.json -> post_times_ist), makes the video, then waits and posts.
+    - cron: "0 5 * * *"          # 05:00 UTC = 10:30 IST -> posts 12:30 IST (slot A, India lunch break)
+    - cron: "30 11 * * *"        # 11:30 UTC = 17:00 IST -> posts 19:30 IST (slot B, India evening peak)
   workflow_dispatch:
     inputs:
       title:
@@ -20,6 +21,10 @@ on:
         description: "Publish to YouTube and Instagram"
         type: boolean
         default: true
+      post_now:
+        description: "Post as soon as it is ready (off = wait for the slot's posting time)"
+        type: boolean
+        default: true
 
 concurrency:
   group: daily-short
@@ -31,7 +36,7 @@ permissions:
 jobs:
   short:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 330           # making (~50 min) + waiting for the posting time (up to ~3 h)
     env:
       S: .claude/skills/viral-shorts/scripts
       HF_HUB_DISABLE_TELEMETRY: "1"
@@ -138,6 +143,15 @@ jobs:
             ${{ env.DAY }}/captions.json
           retention-days: 3
           if-no-files-found: ignore
+
+      - name: Wait for the posting time
+        if: steps.day.outputs.skip != 'true' && (github.event_name == 'schedule' || (github.event.inputs.publish == 'true' && github.event.inputs.post_now != 'true'))
+        run: |
+          T=$(python3 -c "import json;c=json.load(open('channel/channel.json'));t=c.get('post_times_ist',['12:30','19:30']);print(t[0] if '$SLOT'=='A' else t[-1])")
+          TARGET=$(TZ=Asia/Kolkata date -d "$(TZ=Asia/Kolkata date +%F) $T" +%s)
+          WAIT=$(( TARGET - $(date +%s) ))
+          echo "Slot $SLOT posts at $T IST; waiting ${WAIT}s"
+          if [ "$WAIT" -gt 0 ] && [ "$WAIT" -lt 14400 ]; then sleep "$WAIT"; fi
 
       # ── Publishing: the only step that sees the YouTube / Instagram keys ──
       - name: Publish to YouTube

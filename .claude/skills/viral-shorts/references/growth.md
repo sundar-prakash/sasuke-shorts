@@ -32,5 +32,8 @@ Goal: more followers and subscribers on YouTube Shorts and Instagram Reels. Ever
 
 Keep the whole review under ~15 minutes and a modest token budget: read only the files listed, and do not open videos or images.
 
+## Posting times
+Videos post at `channel/channel.json` → `post_times_ist` (slot A, slot B; now 12:30 and 19:30 IST: India lunch break and evening peak, which also land in the UK afternoon and US morning). Each week compare slot A vs slot B on first-48-hour views and retention. After 3 weeks, if one slot clearly wins, move the weaker slot by 1–2 hours towards a window the data favours (Shorts: 4–7 pm local; Reels: 7–9 pm local; weekends later) and write the new times into channel.json. Never post between 00:00 and 07:00 IST.
+
 ## Owner's format rule
 The owner likes `build_it`: keep it in the mix and report how it does against the others, but let the numbers decide its share after the first two weeks.

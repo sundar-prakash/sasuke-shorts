@@ -30,5 +30,9 @@
     "#science",
     "#funfacts"
   ],
-  "videos_per_day": 2
+  "videos_per_day": 2,
+  "post_times_ist": [
+    "12:30",
+    "19:30"
+  ]
 }
