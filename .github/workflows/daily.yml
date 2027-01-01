@@ -43,6 +43,8 @@ jobs:
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main          # the latest main, not the commit from when the run was queued (queued runs clashed)
 
       - name: Today's run folder
         id: day
@@ -180,6 +182,4 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add channel
-          git diff --cached --quiet || git commit -q -m "Daily short $DATE"
-          git pull -q --rebase && git push -q
+          python cloud/save_channel.py "Daily short $DATE"
