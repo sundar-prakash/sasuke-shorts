@@ -46,7 +46,8 @@ jobs:
           npm install -g @anthropic-ai/claude-code > /dev/null
           WEEK=$(date +%G-W%V)
           claude -p "Use the viral-shorts skill. Run phase weekly for ISO week $WEEK (today is $(date +%F)). This run is unattended: never ask questions, decide and finish." \
-            --model sonnet --effort medium --dangerously-skip-permissions --output-format text | tail -30
+            --model sonnet --effort medium --dangerously-skip-permissions --output-format json > /tmp/weekly.json || true
+          python cloud/log_usage.py /tmp/weekly.json weekly "$WEEK" | tail -30
 
       - name: Save report and strategy
         run: |
