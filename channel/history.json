@@ -86,5 +86,23 @@
    "thumbnail": "custom thumbnail set",
    "pinned_comment_suggestion": "Have you ever walked off without your card? Yes or no, and which machine should we build next: vending machine or traffic light?"
   }
+ },
+ {
+  "date": "2027-01-01-2",
+  "title": "Same Beans, Same Stove: 90 Min vs 30 Min. Why?",
+  "hook": "Same beans, same stove: the pot takes ninety minutes, the cooker takes thirty.",
+  "why": "Trapped steam pushes on the water, so it gets about twenty degrees hotter and softens beans much faster.",
+  "style": "real",
+  "category": "number_mystery",
+  "yt_title": "How Does a Pressure Cooker Work? The Missing Hour #shorts",
+  "duration": 68.353,
+  "youtube": {
+   "id": "atKXadqmA4w",
+   "url": "https://youtube.com/shorts/atKXadqmA4w",
+   "privacy": "public",
+   "at": 1798811194,
+   "thumbnail": "custom thumbnail set",
+   "pinned_comment_suggestion": "How many whistles for rajma at your home: 3 or 6? And which kitchen gadget should we cut open next?"
+  }
  }
 ]
