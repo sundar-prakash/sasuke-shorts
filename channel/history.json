@@ -131,5 +131,56 @@
   "tone": "cozy",
   "yt_title": "How Does a Wind Turbine Work? Start With a Pinwheel #shorts",
   "duration": 53.931
+ },
+ {
+  "date": "2027-01-01-5",
+  "title": "No Battery Inside. So What Makes the Spark?",
+  "hook": "This gas lighter has no battery, but one click makes thousands of volts.",
+  "why": "A spring saves your slow push and a tiny hammer hits a crystal with it, and a squashed crystal makes electricity.",
+  "style": "real",
+  "category": "xray_inside",
+  "tone": "eye_opening",
+  "easter_egg": "lighter_button_launch | 22.95\u201325.5s | shot 18 | Sasuke stomps on the giant lighter button, nothing happens, so he takes a big jump; it clicks and the spring flings him up in a spin",
+  "yt_title": "How Does a Gas Lighter Work With No Battery? #shorts",
+  "duration": 65.634,
+  "youtube": {
+   "id": "krg58biX2n0",
+   "url": "https://youtube.com/shorts/krg58biX2n0",
+   "privacy": "public",
+   "at": 1798827386,
+   "thumbnail": "custom thumbnail set",
+   "uploaded": "video_yt.mp4",
+   "languages": [
+    "ar",
+    "bn",
+    "de",
+    "es",
+    "fil",
+    "fr",
+    "gu",
+    "hi",
+    "id",
+    "ja",
+    "kn",
+    "ko",
+    "ml",
+    "mr",
+    "pa",
+    "pt",
+    "ru",
+    "ta",
+    "te",
+    "th",
+    "tr",
+    "ur",
+    "vi"
+   ],
+   "pinned_comment_suggestion": "Did you know there's a hammer inside your gas lighter: YES or NO? And what should we look inside next?"
+  },
+  "instagram": {
+   "id": "17922079980484882",
+   "url": "https://www.instagram.com/reel/DhqbNshhG3V/",
+   "at": 1798827456
+  }
  }
 ]

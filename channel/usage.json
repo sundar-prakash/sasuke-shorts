@@ -24,5 +24,31 @@
   "minutes": 8.3,
   "turns": 35,
   "ok": true
+ },
+ {
+  "date": "2027-01-01-5",
+  "phase": "make",
+  "at": 1798826654,
+  "cost_usd": 3.273,
+  "input_tokens": 34,
+  "output_tokens": 63284,
+  "cache_read_tokens": 1798685,
+  "cache_write_tokens": 196012,
+  "minutes": 10.4,
+  "turns": 38,
+  "ok": true
+ },
+ {
+  "date": "2027-01-01-5",
+  "phase": "qa",
+  "at": 1798827054,
+  "cost_usd": 0.78,
+  "input_tokens": 24,
+  "output_tokens": 14461,
+  "cache_read_tokens": 876437,
+  "cache_write_tokens": 136929,
+  "minutes": 6.4,
+  "turns": 38,
+  "ok": true
  }
 ]
