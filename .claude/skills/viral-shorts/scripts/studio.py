@@ -6,6 +6,7 @@
   studio.py sheets DAY [--times S1,S2,..]   3 fps contact sheets (3x3) -> DAY/qa/sheet_NN.jpg (or recheck_NN.jpg with --times)
   studio.py render DAY [--fps N]  full render, frames piped straight into ffmpeg -> video.mp4 + thumbnail.jpg
   studio.py thumb DAY             only the designed cover image -> thumbnail.jpg (seconds)
+  studio.py topic "start" "end"   search YouTube Shorts for this idea: is it already taken? (seconds)
   studio.py finish DAY            fallback upload pack, append channel/history.json, copy small files to channel/log/
 
 DAY is a run folder (e.g. runs/2027-01-02). Channel settings come from channel/channel.json.
@@ -752,6 +753,42 @@ def cmd_render(a):
          "size_mb": round(video.stat().st_size / 1e6, 1), "thumbnail": (day / "thumbnail.jpg").exists(), "startup_s": r["startup_s"]})
 
 
+# ───────────────────────────── topic check ─────────────────────────────
+def cmd_topic(a):
+    """Is this idea already done to death? Searches YouTube (several phrasings) and lists the Shorts found, with views.
+    Usage: studio.py topic "tea kettle" "steam train"   (start object, end object)  or  studio.py topic "any idea text" """
+    start, end = a.day, (a.end or "")
+    qs = ([f"{start} becomes {end}", f"{start} to {end} shorts", f"build a {end} from a {start}", f"how a {start} becomes a {end}",
+           f"congratulations you built a {end}", f"{start} {end} you made it", f"{end} step by step animation"] if end else [start, f"{start} shorts", f"{start} explained animation"])
+    ytdlp = shutil.which("yt-dlp") or str(Path(sys.executable).parent / "yt-dlp")
+    seen, found = set(), []
+    for q in qs:
+        try:
+            r = subprocess.run([ytdlp, "--flat-playlist", "--dump-json", "--no-warnings", f"ytsearch20:{q}"],
+                               capture_output=True, text=True, timeout=60)
+        except Exception:
+            continue
+        for line in r.stdout.splitlines():
+            try:
+                d = json.loads(line)
+            except Exception:
+                continue
+            if d.get("id") in seen:
+                continue
+            seen.add(d.get("id"))
+            dur = d.get("duration") or 0
+            if dur and dur <= 75:
+                found.append({"title": d.get("title", ""), "views": d.get("view_count") or 0, "seconds": dur,
+                              "channel": d.get("channel") or d.get("uploader") or "", "url": f"https://youtube.com/shorts/{d.get('id')}"})
+    found.sort(key=lambda x: -x["views"])
+    words = {w for w in re.findall(r"[a-z]{3,}", f"{start} {end}".lower()) if w not in ("the", "and", "from", "how", "build")}
+    similar = [f for f in found if len(words & set(re.findall(r"[a-z]{3,}", f["title"].lower()))) >= max(1, min(2, len(words)))]
+    out({"ok": True, "searches": len(qs), "shorts_found": len(found), "similar": similar[:15], "top_other_shorts": found[:5],
+         "how_to_read": "similar = Shorts whose titles share the idea's words. Read the titles: 3+ that tell the same start->end "
+                        "transformation (or the same question) means the idea is taken; pick another. High views on a similar one = "
+                        "proven demand but taken; find a fresh object with the same shape."})
+
+
 # ───────────────────────────── master ─────────────────────────────
 def cmd_master(a):
     """YouTube upload master: the 1080x1920 render scaled to 2160x3840 (lanczos), high bitrate, 48 kHz stereo audio.
@@ -820,16 +857,18 @@ def cmd_finish(a):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("voice", "check", "sheets", "render", "thumb", "master", "finish"):
+    for n in ("voice", "check", "sheets", "render", "thumb", "master", "finish", "topic"):
         p = sub.add_parser(n)
         p.add_argument("day")
         if n == "sheets":
             p.add_argument("--times", default="")
         if n == "render":
             p.add_argument("--fps", type=int, default=0)
+        if n == "topic":
+            p.add_argument("end", nargs="?", default="")
     a = ap.parse_args()
     try:
-        {"voice": cmd_voice, "check": cmd_check, "sheets": cmd_sheets, "render": cmd_render, "thumb": cmd_thumb, "master": cmd_master, "finish": cmd_finish}[a.cmd](a)
+        {"voice": cmd_voice, "check": cmd_check, "sheets": cmd_sheets, "render": cmd_render, "thumb": cmd_thumb, "master": cmd_master, "finish": cmd_finish, "topic": cmd_topic}[a.cmd](a)
     except SystemExit:
         raise
     except Exception as exc:

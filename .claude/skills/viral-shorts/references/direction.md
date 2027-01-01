@@ -3,7 +3,8 @@
 `prompt.md` starts with these lines, exactly:
 ```
 # Title: <punchy curiosity title, ≤ 60 chars>
-**Category:** <build_it | how_it_works | explanation | real_story | fictional_story | comedy_skit | anime_parody | series_parody>
+**Category:** <number_mystery | versus | build_it | xray_inside | myth_test | why_daily | what_if | pop_parody | danger_science>  
+**Style:** <real | toon>
 **Premise:** <one sentence>
 **Hook Claim:** <Step 0 hook claim, ≤ 15 words>
 **One-line Why:** <Step 0 one-line why>

@@ -10,7 +10,7 @@ Styles:
 |---|---|---|---|---|---|
 | 1 | `number_mystery` | real | "Same X, same Y. This one does A, this one does B. Where does the difference come from?" | hook numbers → look inside → 3–4 steps, each a part + what it does → recap with the numbers → honest trade-off | "Is your daily life A or B?" |
 | 2 | `versus` | real | "Which one wins when …?" (two everyday things in one test) | side-by-side test → surprising result → why (analogy + test) → second test that flips it → who wins when | "Which team are you: A or B?" |
-| 3 | `build_it` | real or toon | "If you tie a basket to a rope, you've built a lift." | build-it.md: dumb start → 4–5 problem→fix steps, each a hidden detail → "Congratulations, you built a proper ___" | "What should we build next?" |
+| 3 | `build_it` | real | "If you boil a kettle, you get escaping steam, but…" (small everyday thing → huge famous thing) | build-it.md: 45 s But/So chain, 6–7 real parts, the object grows in one place → "Congratulations, you've built a ___." | (outro only) |
 | 4 | `xray_inside` | real | "You use this every day. Here's what's happening inside." | close-up of the object → X-ray → follow the flow (water, air, current) part by part with callouts → the one part nobody knew about | "Did you know about the ___?" |
 | 5 | `myth_test` | real | "Everyone says ___. Let's test it." | the claim → a fair side-by-side test with a gauge/number → verdict stamp TRUE / FALSE / HALF TRUE → the real reason | "Did you believe this?" |
 | 6 | `why_daily` | real | "Why does ___ always ___?" (something seen daily, never explained) | the thing in close-up → the problem it solves, shown as a disaster without it → the clever design → one extra surprise | "What else have you always wondered about?" |
@@ -23,6 +23,8 @@ Rules:
 - Everyday, Indian-and-global objects: bikes, cars, buses, trains, lifts, fans, ACs, fridges, pressure cookers, mixies, phones, ATMs, petrol bunks, roads, bridges, dams.
 - The `real` style needs objects the asset pack can show convincingly (visual.md 0b lists them); build vehicles and machines from `pbr` parts when no model exists, and keep the camera on the parts that matter.
 - Never repeat a topic from the last 60 history entries.
+- **Topic check for every category** (the #1 reason Shorts stay at 1K views is an idea people have already seen): run `python $S/studio.py topic "<idea>"` (or `topic "<start>" "<end>"`) and a web search. If 3+ Shorts already tell the same idea, pick another. Same shape, fresh object or question.
+- Tight scripts: 45–60 s. Every sentence moves the question forward; cut anything that doesn't.
 
 ## The first two weeks (14 days × 2 = 28 videos)
 Rotate through the table so each category runs at least twice and each style at least 10 times, in this order (slot A = first video of the day, slot B = second):
@@ -47,5 +49,5 @@ From week 3 the weekly review sets `channel/strategy.json` → `category_weights
 - myth_test: phone in rice; AC at 18 °C cools faster; switching off the fan saves a lot; keeping batteries in the fridge; hot water freezes faster.
 - why_daily: why buses have ribbed floors; why the last train coach has an X; why milestones have coloured tops; why tyres are black; why tall buildings sway.
 - danger_science: lightning hits a car; a lift cable snaps; a tyre bursts on the highway; touching a fallen electric wire (why you must not); a pressure cooker without a whistle.
-- build_it: petrol bunk, lift (done); ATM, dam, traffic signal, bridge, metro train, water tank on the roof.
+- build_it (small → huge; check each first): candle → lighthouse, paper boat → cruise ship, kite → glider, bicycle → motorbike, balloon → hot-air airship, straw → water tower, umbrella → satellite dish, torch → searchlight, spinning top → helicopter, wooden log → bridge, clay pot → pressure cooker, hand fan → wind turbine. Taken, never use: kettle → steam train, crate → plane, cave → home, jungle hole → tunnels, bucket/basket → lift, hole → petrol bunk.
 - what_if / pop_parody: see strategy.json `hook_patterns` and trends.

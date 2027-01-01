@@ -1,50 +1,45 @@
 # Format: "Let's build it" (category `build_it`)
 
-The channel owner's favourite format. A real-world thing (a petrol bunk, an ATM, a lift, a dam) is explained by **building it from the dumbest possible version, one problem at a time**, until the viewer has "built" the real thing.
+**The proven shape** (the "You Made It" style: "How a crate becomes a plane" 14M views, "How a cave becomes a home" 26M, "How a jungle hole becomes the Cu Chi Tunnels" 38M): **start with something small that everybody knows, and end with something huge.** Something goes wrong, you add one real part to fix it, then something else goes wrong… The viewer has to see how it ends. Every "But" is a new problem, every "So" is the answer, and the next problem is already waiting: very hard to swipe away.
 
-The obvious parts (a tank, a pump) are not the point; everybody knows those. **The point is the hidden detail inside each step**: the thing viewers have seen a hundred times and never understood, or never even noticed. A viewer should finish thinking "I've used this all my life and only now I know how it works", and want to tell someone. Yet every sentence is simple enough for a 5-year-old.
+Use this file **instead of the 7 beats in story.md** for `build_it`. story.md's writing-for-the-ear rules and output files still apply.
 
-Use this file **instead of the 7 beats in story.md** when the category is `build_it`. Everything else in story.md still applies (word count, pauses, output files, sfx guidance, the outro), except where this file says otherwise.
+## 1. The idea gate (do this BEFORE writing; most failures are the topic, not the animation)
+Write 10 ideas as "**small everyday thing → huge famous thing**" (tea kettle → steam train, crate → plane, cave → home). Rank them, then check the best one:
+1. **Small → huge.** The start is something a child has at home (kettle, bottle, kite, candle, bicycle, paper boat, torch, balloon, straw, umbrella); the end is big, famous and impressive (steam train, jet plane, lighthouse, submarine, skyscraper, rocket, dam, cruise ship, metro, wind turbine). Not the same thing made "better" (a basket → a lift is weak: it is already a lift).
+2. **You can see the parts.** Every fix is a visible, physical part you can model in 3D.
+3. **Something moves.** Steam pushes, wheels spin, water flows, wings lift. A machine that does nothing visible is out.
+4. **A stranger would care.** The end is something people already wonder about.
+5. **Not already done.** Run `python $S/studio.py topic "<start>" "<end>"` and also a web search (`youtube shorts "<start>" "<end>"`). If 3 or more Shorts already tell the same start → end, **drop it** and take the next idea. Never reuse a known hit (kettle → steam train, crate → plane, cave → home, jungle hole → tunnels, bucket → elevator, hole → petrol bunk, basket → lift). Same shape, your own object.
+Write the 10 ideas, the checks and the search result for the chosen one at the top of `DAY/script.md`.
 
-## The shape
+## 2. Facts first
+List every part you will add, **how it really works, and a source URL** (use web search) in `DAY/facts.md`. Every fix must be the real engineering answer (a slide valve, a crank, fire tubes, flanged wheels), in the real order an engineer would hit the problems. If the comments can prove it wrong, it is wrong.
 
-| # | Beat | Time | What happens |
-| :- | :- | :- | :- |
-| 1 | The dumb start (hook) | 0–4 s | "If you dig a hole and pour in petrol, you've built a petrol bunk." The simplest, funniest version, said as if it were true. The thing's name is in this sentence. |
-| 2–6 | Problem → fix → hidden detail, 4 or 5 times | 4–52 s | **Show the problem happening** (funny, visible), name it in one sentence starting "But…", give the fix starting "So…", then the **hidden detail**: how that part really works, or the unnoticed thing it explains. Obvious parts get one quick sentence; the hidden details get the time. |
-| 7 | The win + payoff | 52–58 s | "Congratulations, you've just built a proper petrol bunk." The camera pulls back over the finished thing. Then one payoff line that sends the viewer back into real life with the best reveal: "Next time the nozzle clicks, you'll know why." |
-| 8 | Outro | 58–61 s | "Like, … follow, … and subscribe for more!" as three segments (hooks-and-titles.md, Channel outro). |
+## 3. The script (45 s, about 110–130 words)
+```
+If you <do the small thing>, you get <result>, but <problem>.
+So you <add real part> <what it does>. But <new problem you can SEE>.
+So you <add real part>. But <new problem>.
+… (6–7 fixes in total) …
+Congratulations, you've built a <huge thing>.
+```
+Example (do not reuse this topic): "If you boil a kettle, you get escaping steam, but all that steam escapes into the air without pushing anything. So you trap it in a cylinder to push a piston rod. But once the piston hits the end, it stops dead. So you add a sliding valve to push steam from both ends. But pushing back and forth still moves nothing forward. So you link that rod to a cranked wheel that spins. But one flame cannot boil enough water fast enough. So you thread hot fire tubes straight through the water tank. But smooth wheels still slip sideways off rough dirt ground. So you lock flanged steel wheels onto twin iron rails. Congratulations, you've built a steam train."
+- **Every sentence is a "But" (problem) or a "So" (fix).** No asides, no jokes in the narration, no "ever noticed", no recap.
+- **Each problem is something the eye can see** (it stops dead, it slips, it leaks, it tips over, it overheats).
+- Each fix names the real part in plain words ("a sliding valve", "fire tubes"): that is what the viewer learns.
+- Simple words; a 12-year-old follows every sentence on the first listen.
+- After "Congratulations, you've built a ___." add only the short outro ("Like," / "follow," / "and subscribe for more!").
+- Title: "How a <Start> Becomes a <End>" or "<Start> to <End>, One Part at a Time" (≤ 60 characters).
 
-### Example (petrol bunk, about 200 words)
-1. "If you dig a hole and pour in petrol, you've built a petrol bunk."
-2. "But the petrol soaks into the soil. So you bury a steel tank. Actually, two tanks, one inside the other, like a lunchbox in a lunchbox. If the inside one leaks, a sensor in the gap calls for help."
-3. "But petrol gives off a gas that can explode. So the tank breathes through that tall, thin pipe you see at every bunk. Its tip has a metal net, so fire can't sneak inside."
-4. "But nobody can reach the petrol. So a pump pulls it up to a nozzle."
-5. "But how do you stop the car from overflowing? Ever noticed the nozzle stops by itself? Near its tip is a tiny hole that sips air, like a straw. When petrol covers the hole, the air stops, and a little valve snaps shut. Click."
-6. "But some drivers zoom off with the nozzle still in! So the hose has a weak spot that pops apart, and both ends seal shut. No spill."
-7. "Congratulations, you've just built a proper petrol bunk. Next time the nozzle clicks, you'll know why."
-8. "Like," / "follow," / "and subscribe for more!"
+## 4. The shot plan (readable with the sound off)
+For every sentence write: what moves, which part is new, what the camera does.
+- **Problem = visible failure**: the part shakes and flashes red, stops dead, slips off, steam leaks, it overheats (red glow). Hold it ~1 s.
+- **New part = the camera moves in close** as it arrives (it drops/slides into place with a small bounce and a glow outline), then pulls back so you see it working with the rest.
+- **One object, growing in one place.** The kettle physically becomes the train: every earlier part stays, in the same spot. No set changes, no characters needed (a pair of hands at most).
+- **Big and whole**: the machine fills 60–80% of the frame on wide shots; never half outside the picture; move the camera back as it grows.
+- **Real detail**: spoked wheels not flat discs, bolts, pipes, a real flame, water you can see through glass; `pbr` metals, X-ray (`xray`) to show inside, glowing flow (`glowPath`) for steam/water/current, a short label (`drawCallout`) with the part's name as it arrives.
+- Sentence captions (`sentenceCaptions`) with the part names highlighted; style `real`.
 
-## The hidden-detail rules (what makes it worth watching)
-- **At least 3 of the steps carry a hidden detail**: how a familiar part really works inside, why something you have seen looks the way it does (the tall pipe, the click, the yellow lines), or something you never noticed was there (the second tank, the breakaway hose). Lead into at least 2 of them with "Ever noticed…?" or "That's why…", pointing at something the viewer has seen in real life.
-- **Order: easy to amazing.** The first one or two fixes are the obvious basics and go quickly; the steps get more surprising, and the best reveal comes last, so retention climbs.
-- **Every detail is true and specific to the real thing**: a real mechanism, not a guess or a myth. If you are not sure a detail is true, drop it and use one you are sure of. Never invent parts or numbers.
-- **A 5-year-old understands every sentence.** Use small words and things kids touch every day: a lunchbox, a straw, a balloon, a zip, a water bottle, a door hinge. Each hidden detail may use **one** such comparison of its own (this overrides story.md's one-comparison-family rule for this format). No technical names, or if one is famous, say what it does in the same sentence.
-- **Show each detail on screen while it is said**: cutaway views (the tank sliced open to show the gap), a close-up of the nozzle tip with the tiny hole, the valve snapping shut, arrows or glowing outlines for the air. The picture should explain it even with the sound off.
-
-## Look
-`references/example_build_site.html` is the approved opening of the petrol-bunk video: copy its build-site approach (real sky, photo ground, scanned props, a growing site, hands on tools).
-
-## Other rules for this format
-- **Narrated to "you".** The viewer is the builder: a stick-figure builder in a hard hat does each fix on screen. One customer or helper may appear for the problems (max 2 characters besides the narrator); at most 1–2 short character lines ("Where's my petrol?").
-- **4 or 5 problem → fix steps, never more.** Use the parts a viewer can see or picture, in the order a sensible builder would hit the problems; skip paperwork and minor parts.
-- **Show the problem before naming it**: petrol sinking into the ground, a small cartoon puff from a spark, a car driving off with the hose stretching. These are the laugh moments and the sound-effect moments.
-- **One location that grows.** The same build site is in every shot and gains one new part per step; earlier parts stay in place. Vary the camera (cutaway or close-up on the new part, then a wider shot), not the place. The win beat is a slow pull-back over the complete thing, daylight, busy and satisfying.
-- **No "But how…?" turn and no doubter beat**: the questions are the problems. The hook opens the loop ("that's not a real petrol bunk… yet"); the win line closes it with the hook's key noun.
-- **Step label on screen**: a small "STEP 1"…"STEP 5" tag near the top as each fix happens, in the caption style, so the viewer feels progress.
-- 190–210 spoken words (the hidden details need a little more room than a story).
-
-## Good topics (familiar things full of unnoticed details)
-Petrol bunk (vent pipe, auto-stop nozzle, breakaway hose), lift (counterweight, safety brakes that grab the rails, door sensors), ATM (why it makes noise while counting, the camera, why the card goes in first), traffic signal (sensor loops in the road, why red is on top), train track (gaps between rails, why stones lie under them), mobile tower, fridge (why the back is warm), toilet (the S-bend that holds water against smells), pressure cooker (why it whistles), aeroplane (why the windows are round), escalator (comb teeth at the end), metro, dam, ship, rocket, zip, lock and key, washing machine, microwave, bridge, power line (why birds don't get shocked).
-
-Title patterns: "How to Build a Petrol Bunk (Starting From a Hole)", "Let's Build an ATM From a Shoebox", "Build a Lift in 60 Seconds", "From a Rope to a Real Lift". ≤ 60 characters, the thing's name early.
+## 5. Build once, fix once
+Build the scene from the plan in one go. In QA, watch all the sheets, then fix everything in one pass (qa.md): framing (whole machine in frame, big enough), detail, and that each problem and fix is visible.

@@ -16,3 +16,4 @@ en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_
 google-api-python-client==2.204.1
 google-auth-oauthlib==1.6.0
 requests==2.34.2
+yt-dlp
