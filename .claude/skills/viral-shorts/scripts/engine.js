@@ -1076,6 +1076,9 @@ export function createCharacter3D(cfg = {}) {
     nametag: cfg.nametag ?? '',
     tieColor: cfg.tieColor ?? '#C8323A',
     accent: cfg.accentColor ?? '#F5C542',
+    streak: cfg.streak ?? '',            // a coloured streak in the hair, e.g. '#FFFFFF'
+    headband: cfg.headband ?? null,      // { cloth: '#1E2A44', plate: '#C9CED6' } cloth band + metal plate with our bolt mark
+    rage: false,                         // pose.rage: eyes glow red with a white spark (the mascot's "ragebaited" look)
   };
 
   // ---- 2D helpers ----
@@ -1463,6 +1466,37 @@ export function createCharacter3D(cfg = {}) {
     ctx.restore();
   }
 
+  function drawStreak() {             // one bold swoosh across the fringe
+    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = state.streak; ctx.lineWidth = 34;
+    ctx.beginPath(); ctx.moveTo(cx - headRx * 0.55, headY - headRy * 1.02); ctx.quadraticCurveTo(cx - headRx * 0.15, headY - headRy * 0.9, cx + headRx * 0.05, headY - headRy * 0.42); ctx.stroke();
+    ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(cx - headRx * 0.3, headY - headRy * 1.1); ctx.quadraticCurveTo(cx + headRx * 0.02, headY - headRy * 0.95, cx + headRx * 0.2, headY - headRy * 0.6); ctx.stroke();
+    ctx.restore();
+  }
+  function drawHeadband() {           // cloth band, tails flying to the side, metal plate with a lightning-bolt mark (our own symbol)
+    const hb = state.headband, y = headY - headRy * 0.5;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.fillStyle = hb.cloth || '#1E2A44';
+    ctx.beginPath(); ctx.moveTo(cx - headRx * 0.99, y - 18); ctx.quadraticCurveTo(cx, y - 52, cx + headRx * 0.99, y - 18); ctx.lineTo(cx + headRx * 0.97, y + 30); ctx.quadraticCurveTo(cx, y - 4, cx - headRx * 0.97, y + 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (const [dy, len] of [[-6, 150], [22, 120]]) { ctx.beginPath(); ctx.moveTo(cx + headRx * 0.95, y + dy); ctx.quadraticCurveTo(cx + headRx * 1.25, y + dy - 30, cx + headRx * 0.95 + len, y + dy + 20); ctx.lineTo(cx + headRx * 0.95 + len - 10, y + dy + 48); ctx.quadraticCurveTo(cx + headRx * 1.2, y + dy + 10, cx + headRx * 0.95, y + dy + 26); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    const pw = 170, ph = 74, px = cx - pw / 2, py = y - 52;
+    ctx.fillStyle = hb.plate || '#C9CED6'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK; ctx.beginPath();  // lightning bolt
+    ctx.moveTo(cx + 8, py + 10); ctx.lineTo(cx - 20, py + 40); ctx.lineTo(cx - 2, py + 40); ctx.lineTo(cx - 12, py + 64); ctx.lineTo(cx + 22, py + 30); ctx.lineTo(cx + 4, py + 30); ctx.closePath(); ctx.fill();
+    for (const sx of [px + 16, px + pw - 16]) { ctx.beginPath(); ctx.arc(sx, py + ph / 2, 6, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  function drawRageEyes() {           // ragebaited: red glowing eyes with a white spark, angry brows
+    const eyeY = headY + 6, sep = 72;
+    ctx.save();
+    for (const s of [-1, 1]) {
+      const x = cx + s * sep;
+      const g = ctx.createRadialGradient(x, eyeY, 4, x, eyeY, 70); g.addColorStop(0, 'rgba(255,60,40,0.9)'); g.addColorStop(1, 'rgba(255,40,20,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, eyeY, 70, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#E3141B'; ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(x, eyeY, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(x + 4, eyeY - 24); ctx.lineTo(x - 12, eyeY + 2); ctx.lineTo(x - 1, eyeY + 2); ctx.lineTo(x - 6, eyeY + 24); ctx.lineTo(x + 12, eyeY - 4); ctx.lineTo(x + 1, eyeY - 4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - s * 48, eyeY - 66); ctx.lineTo(x + s * 30, eyeY - 44); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function drawFace() {
     const ex = state.expr;
     const eyeY = headY + 6;
@@ -1638,8 +1672,11 @@ export function createCharacter3D(cfg = {}) {
     drawBackHair();
     drawHead();
     drawFace();
+    if (state.rage) drawRageEyes();
     drawHair();
+    if (state.streak) drawStreak();
     drawHat();
+    if (state.headband && !state.hat) drawHeadband();
     for (const a of arms) if (a.overFace) drawArm(a);
     tex.needsUpdate = true;
   }
@@ -1660,6 +1697,7 @@ export function createCharacter3D(cfg = {}) {
     const rawExpr = String(pose.expr || 'NEUTRAL').toUpperCase();
     state.expr = EXPR_ALIASES[rawExpr] || (EXPRESSIONS.includes(rawExpr) ? rawExpr : 'NEUTRAL');
     state.sweat = Boolean(pose.sweat) || rawExpr === 'SWEAT';
+    state.rage = Boolean(pose.rage);
     state.look = Array.isArray(pose.look) ? [q(pose.look[0]), q(pose.look[1])] : [0, 0];
     state.hasHand3D = Boolean(pose.handL || pose.handR);
     state.hasFoot3D = Boolean(pose.footL || pose.footR);
@@ -1675,7 +1713,7 @@ export function createCharacter3D(cfg = {}) {
     state.lLeg = pose.lLeg ? [q(pose.lLeg[0]), q(pose.lLeg[1])] : [0, 0];
     state.rLeg = pose.rLeg ? [q(pose.rLeg[0]), q(pose.rLeg[1])] : [0, 0];
 
-    const key = `${state.expr}|${state.sweat ? 1 : 0}|${state.look}|${state.mouth}|${state.blink ? 1 : 0}|${state.hideArms || state.hasHand3D ? 1 : 0}|${state.hideLegs || state.hasFoot3D ? 1 : 0}|${state.lArm}|${state.rArm}|${state.lLeg}|${state.rLeg}`;
+    const key = `${state.expr}|${state.rage ? 1 : 0}|${state.sweat ? 1 : 0}|${state.look}|${state.mouth}|${state.blink ? 1 : 0}|${state.hideArms || state.hasHand3D ? 1 : 0}|${state.hideLegs || state.hasFoot3D ? 1 : 0}|${state.lArm}|${state.rArm}|${state.lLeg}|${state.rLeg}`;
     if (key !== state.lastKey) {
       state.lastKey = key;
       draw2D();
@@ -2562,48 +2600,9 @@ export function flowLines({ count = 18, from = [-3, 0.3, -0.6], to = [3, 2.2, 0.
 }
 
 
-// ── "Sasu", the channel's own explorer mascot (original design) for the easter-egg cameo in every video ──
-// const m = createMascot({ height: 1.4 }); scene.add(m.root); every frame: m.update(t, { walk: 0..1, face: angleY, mood: 'happy'|'shock'|'proud' })
-export function createMascot({ height = 1.4 } = {}) {
-  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const M = (color, r = 0.6, m = 0) => new THREE.MeshStandardMaterial({ color, roughness: r, metalness: m });
-  const skin = M('#F2CDB0', 0.55), hair = M('#8A4A2A', 0.55), jacket = M('#E8A33A', 0.65), scarf = M('#25B3A0', 0.6), shorts = M('#6B4A33', 0.75),
-    boot = M('#3A2A22', 0.7), dark = M('#15151A', 0.4), white = M('#FFFFFF', 0.3), glass = M('#9FE3FF', 0.1, 0.2), rim = M('#C8A14A', 0.3, 0.8), pack = M('#3E6E4A', 0.7);
-  const add = (geo, mat, x, y, z, parent = body) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
-  const limb = (x, y) => { const g = new THREE.Group(); g.position.set(x, y, 0); body.add(g); return g; };
-  const legL = limb(-0.1, 0.42), legR = limb(0.1, 0.42);
-  for (const g of [legL, legR]) { add(new THREE.CylinderGeometry(0.06, 0.055, 0.34, 12), skin, 0, -0.2, 0, g); add(new THREE.CylinderGeometry(0.075, 0.08, 0.12, 12), boot, 0, -0.36, 0.01, g); }
-  add(new THREE.CylinderGeometry(0.19, 0.2, 0.14, 20), shorts, 0, 0.44, 0);
-  add(new THREE.SphereGeometry(0.22, 24, 18), jacket, 0, 0.64, 0).scale.set(1, 1.05, 0.9);      // round explorer jacket
-  for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.08, 0.07, 0.02), shorts, 0.1 * s, 0.6, 0.19); // pockets
-  add(new THREE.TorusGeometry(0.13, 0.045, 10, 24), scarf, 0, 0.83, 0).rotation.x = Math.PI / 2;  // teal scarf
-  const tail = add(new THREE.BoxGeometry(0.07, 0.2, 0.03), scarf, 0.08, 0.72, 0.16); tail.rotation.z = -0.2;
-  add(new THREE.BoxGeometry(0.3, 0.32, 0.14), pack, 0, 0.66, -0.22);                           // backpack
-  const armL = limb(-0.22, 0.76), armR = limb(0.22, 0.76);
-  for (const [g, s] of [[armL, -1], [armR, 1]]) { add(new THREE.CylinderGeometry(0.055, 0.05, 0.3, 12), jacket, 0, -0.15, 0, g).rotation.z = s * 0.15; add(new THREE.SphereGeometry(0.058, 14, 10), skin, s * 0.02, -0.32, 0, g); }
-  const head = new THREE.Group(); head.position.set(0, 1.1, 0); body.add(head);
-  add(new THREE.SphereGeometry(0.3, 40, 30), skin, 0, 0, 0, head);
-  const eyes = [];
-  for (const s of [-1, 1]) {
-    add(new THREE.SphereGeometry(1, 20, 14), white, 0.1 * s, -0.02, 0.262, head).scale.set(0.07, 0.08, 0.03);
-    const e = add(new THREE.SphereGeometry(1, 16, 12), dark, 0.1 * s, -0.025, 0.288, head); e.scale.set(0.038, 0.045, 0.015); eyes.push(e);
-    const c = add(new THREE.SphereGeometry(1, 12, 8), M('#F29A8A', 0.7), 0.17 * s, -0.11, 0.24, head); c.scale.set(0.045, 0.025, 0.01);
-  }
-  const mouth = add(new THREE.TorusGeometry(0.045, 0.011, 8, 16, Math.PI), M('#7A3A33'), 0, -0.13, 0.283, head); mouth.rotation.z = Math.PI;
-  const cap = add(new THREE.SphereGeometry(0.315, 40, 26, 0, Math.PI * 2, 0, Math.PI * 0.42), hair, 0, 0.02, -0.02, head); cap.rotation.x = -0.15;
-  for (const [x, rz, l] of [[-0.08, 0.5, 0.16], [0.02, -0.1, 0.2], [0.1, -0.6, 0.14]]) { const t = add(new THREE.ConeGeometry(0.05, l, 8), hair, x, 0.3, 0.05, head); t.rotation.z = rz; }   // three little tufts
-  // goggles pushed up on the forehead
-  add(new THREE.TorusGeometry(0.31, 0.02, 8, 40), dark, 0, 0.13, 0, head).rotation.x = Math.PI / 2 - 0.35;
-  for (const s of [-1, 1]) { const g = add(new THREE.TorusGeometry(0.065, 0.02, 10, 20), rim, 0.09 * s, 0.2, 0.255, head); g.rotation.x = -0.5; const l = add(new THREE.CircleGeometry(0.062, 20), glass, 0.09 * s, 0.2, 0.262, head); l.rotation.x = -0.5; }
-  root.scale.setScalar(height / 1.45);
-  function update(t, { walk = 0, face = 0, mood = 'happy' } = {}) {
-    const w = Math.sin(t * 9) * walk;
-    legL.rotation.x = w * 0.6; legR.rotation.x = -w * 0.6; armL.rotation.x = -w * 0.5; armR.rotation.x = w * 0.5;
-    if (mood === 'proud') { armR.rotation.z = 2.6; armR.rotation.x = 0; }   // waves / thumbs up
-    body.position.y = Math.abs(Math.sin(t * 9)) * 0.03 * walk; root.rotation.y = face;
-    const shock = mood === 'shock';
-    eyes.forEach(e => e.scale.set(0.038, shock ? 0.06 : 0.045, 0.015));
-    mouth.scale.set(shock ? 0.7 : 1, shock ? 1.6 : 1, 1); mouth.rotation.z = shock ? 0 : Math.PI;
-  }
-  return { root, update, head };
+// ── "Kuro", the channel's stick-figure ninja mascot (our own design) for the easter-egg cameo in every video ──
+// const k = createKuro(); scene.add(k.root); every frame: k.update({ ...walkPose(t), expr: 'DEADPAN', rage: false }, t, camera, VOICE)
+export function createKuro(opts = {}) {
+  return createCharacter3D({ shirtColor: '#2A2E3A', outfit: 'hoodie', hair: 'messy', hairColor: '#121318', streak: '#FFFFFF',
+    headband: { cloth: '#B3202A', plate: '#C9CED6' }, height: 1.7, blinkOffset: 0.5, ...opts });
 }
