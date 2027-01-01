@@ -2560,3 +2560,50 @@ export function flowLines({ count = 18, from = [-3, 0.3, -0.6], to = [3, 2.2, 0.
   }
   return { group, update(t, strength = 1) { lines.forEach(l => l.update(t, 1)); group.visible = strength > 0.01; group.children.forEach(m => m.material.uniforms.uA.value = opacity * strength); } };
 }
+
+
+// ── "Sasu", the channel's own explorer mascot (original design) for the easter-egg cameo in every video ──
+// const m = createMascot({ height: 1.4 }); scene.add(m.root); every frame: m.update(t, { walk: 0..1, face: angleY, mood: 'happy'|'shock'|'proud' })
+export function createMascot({ height = 1.4 } = {}) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const M = (color, r = 0.6, m = 0) => new THREE.MeshStandardMaterial({ color, roughness: r, metalness: m });
+  const skin = M('#F2CDB0', 0.55), hair = M('#8A4A2A', 0.55), jacket = M('#E8A33A', 0.65), scarf = M('#25B3A0', 0.6), shorts = M('#6B4A33', 0.75),
+    boot = M('#3A2A22', 0.7), dark = M('#15151A', 0.4), white = M('#FFFFFF', 0.3), glass = M('#9FE3FF', 0.1, 0.2), rim = M('#C8A14A', 0.3, 0.8), pack = M('#3E6E4A', 0.7);
+  const add = (geo, mat, x, y, z, parent = body) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const limb = (x, y) => { const g = new THREE.Group(); g.position.set(x, y, 0); body.add(g); return g; };
+  const legL = limb(-0.1, 0.42), legR = limb(0.1, 0.42);
+  for (const g of [legL, legR]) { add(new THREE.CylinderGeometry(0.06, 0.055, 0.34, 12), skin, 0, -0.2, 0, g); add(new THREE.CylinderGeometry(0.075, 0.08, 0.12, 12), boot, 0, -0.36, 0.01, g); }
+  add(new THREE.CylinderGeometry(0.19, 0.2, 0.14, 20), shorts, 0, 0.44, 0);
+  add(new THREE.SphereGeometry(0.22, 24, 18), jacket, 0, 0.64, 0).scale.set(1, 1.05, 0.9);      // round explorer jacket
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.08, 0.07, 0.02), shorts, 0.1 * s, 0.6, 0.19); // pockets
+  add(new THREE.TorusGeometry(0.13, 0.045, 10, 24), scarf, 0, 0.83, 0).rotation.x = Math.PI / 2;  // teal scarf
+  const tail = add(new THREE.BoxGeometry(0.07, 0.2, 0.03), scarf, 0.08, 0.72, 0.16); tail.rotation.z = -0.2;
+  add(new THREE.BoxGeometry(0.3, 0.32, 0.14), pack, 0, 0.66, -0.22);                           // backpack
+  const armL = limb(-0.22, 0.76), armR = limb(0.22, 0.76);
+  for (const [g, s] of [[armL, -1], [armR, 1]]) { add(new THREE.CylinderGeometry(0.055, 0.05, 0.3, 12), jacket, 0, -0.15, 0, g).rotation.z = s * 0.15; add(new THREE.SphereGeometry(0.058, 14, 10), skin, s * 0.02, -0.32, 0, g); }
+  const head = new THREE.Group(); head.position.set(0, 1.1, 0); body.add(head);
+  add(new THREE.SphereGeometry(0.3, 40, 30), skin, 0, 0, 0, head);
+  const eyes = [];
+  for (const s of [-1, 1]) {
+    add(new THREE.SphereGeometry(1, 20, 14), white, 0.1 * s, -0.02, 0.262, head).scale.set(0.07, 0.08, 0.03);
+    const e = add(new THREE.SphereGeometry(1, 16, 12), dark, 0.1 * s, -0.025, 0.288, head); e.scale.set(0.038, 0.045, 0.015); eyes.push(e);
+    const c = add(new THREE.SphereGeometry(1, 12, 8), M('#F29A8A', 0.7), 0.17 * s, -0.11, 0.24, head); c.scale.set(0.045, 0.025, 0.01);
+  }
+  const mouth = add(new THREE.TorusGeometry(0.045, 0.011, 8, 16, Math.PI), M('#7A3A33'), 0, -0.13, 0.283, head); mouth.rotation.z = Math.PI;
+  const cap = add(new THREE.SphereGeometry(0.315, 40, 26, 0, Math.PI * 2, 0, Math.PI * 0.42), hair, 0, 0.02, -0.02, head); cap.rotation.x = -0.15;
+  for (const [x, rz, l] of [[-0.08, 0.5, 0.16], [0.02, -0.1, 0.2], [0.1, -0.6, 0.14]]) { const t = add(new THREE.ConeGeometry(0.05, l, 8), hair, x, 0.3, 0.05, head); t.rotation.z = rz; }   // three little tufts
+  // goggles pushed up on the forehead
+  add(new THREE.TorusGeometry(0.31, 0.02, 8, 40), dark, 0, 0.13, 0, head).rotation.x = Math.PI / 2 - 0.35;
+  for (const s of [-1, 1]) { const g = add(new THREE.TorusGeometry(0.065, 0.02, 10, 20), rim, 0.09 * s, 0.2, 0.255, head); g.rotation.x = -0.5; const l = add(new THREE.CircleGeometry(0.062, 20), glass, 0.09 * s, 0.2, 0.262, head); l.rotation.x = -0.5; }
+  root.scale.setScalar(height / 1.45);
+  function update(t, { walk = 0, face = 0, mood = 'happy' } = {}) {
+    const w = Math.sin(t * 9) * walk;
+    legL.rotation.x = w * 0.6; legR.rotation.x = -w * 0.6; armL.rotation.x = -w * 0.5; armR.rotation.x = w * 0.5;
+    if (mood === 'proud') { armR.rotation.z = 2.6; armR.rotation.x = 0; }   // waves / thumbs up
+    body.position.y = Math.abs(Math.sin(t * 9)) * 0.03 * walk; root.rotation.y = face;
+    const shock = mood === 'shock';
+    eyes.forEach(e => e.scale.set(0.038, shock ? 0.06 : 0.045, 0.015));
+    mouth.scale.set(shock ? 0.7 : 1, shock ? 1.6 : 1, 1); mouth.rotation.z = shock ? 0 : Math.PI;
+  }
+  return { root, update, head };
+}
