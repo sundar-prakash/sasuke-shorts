@@ -14,7 +14,7 @@ on:
         required: false
         default: ""
       category:
-        description: "Category (leave blank for the rotation): number_mystery, versus, build_it, xray_inside, myth_test, why_daily, what_if, pop_parody, danger_science"
+        description: "Category (leave blank for the rotation): number_mystery, versus, build_it, xray_inside, myth_test, why_daily, what_if, pop_parody, danger_science, unnoticed, true_story, fiction_story"
         required: false
         default: ""
       publish:
