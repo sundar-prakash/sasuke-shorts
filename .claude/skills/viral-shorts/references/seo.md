@@ -67,7 +67,8 @@ How the brief maps onto both platforms:
 6. **Instagram caption:** the first 125 characters show before "more", so the title/hook and the primary keyword go there. Then 3–6 short lines with the hidden details (keywords natural, both names), a **save** prompt ("Save this for your next lift ride"), a **share** prompt ("Send this to the friend who…"), a comment question, then the hashtags. Saves and shares are what push a Reel to new people.
 7. **Hashtags: exactly 5** (Instagram's limit), each with a job: 1 broad niche (#howthingswork), 2 topic (#elevator #lift), 1 field (#engineering / #science), 1 discovery (#didyouknow or #sciencefacts). No #fyp, #viral, #reels or other empty tags.
 8. **Category:** `yt_category_id` "28" (Science & Technology) for build_it and science, "27" (Education) for pure explainers, "24" (Entertainment) for what-if and parody stories.
-9. **Pinned comment:** a question with easy answers that also asks what to build next (comments feed the next topics).
+9. **Translations (`localizations`):** the YouTube title and a 2–3 line description in Hindi, Tamil, Telugu, Spanish, Portuguese, Indonesian and Arabic, written the way a native speaker would search (keep brand and object names people search in English, e.g. "ATM", "Bullet"). Titles ≤ 100 characters and end with ` #shorts`. YouTube shows them to viewers in those languages and indexes them for search; captions and their auto-translation come from YouTube automatically.
+10. **Pinned comment:** a question with easy answers that also asks what to build next (comments feed the next topics).
 
 Extra rules for this channel: never spoil the twist or a new movie's ending; no profanity; nothing that uses another creator's brand; light emoji (≤ 3).
 
@@ -92,6 +93,13 @@ Extra rules for this channel: never spoil the twist or a new movie's ending; no 
   "ig_caption_full": "Recommended title / hook line under 90 characters\n\n2-3 short lines: tease + value\nCTA line\n\n#tag1 #tag2 #tag3 #tag4",
   "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4"],
   "yt_category_id": "28",
+  "localizations": {
+    "hi": {"title": "Hindi title (natural, not word-for-word) #shorts", "description": "2-3 line Hindi description + the same hashtags"},
+    "ta": {"title": "...", "description": "..."}, "te": {"title": "...", "description": "..."},
+    "es": {"title": "...", "description": "..."}, "pt": {"title": "...", "description": "..."},
+    "id": {"title": "...", "description": "..."}, "ar": {"title": "...", "description": "..."}
+  },
+  "ig_audio_name": "short name for the Reel's original sound (e.g. 'Why hybrids get 9 km more')",
   "pinned_comment": "a question people want to answer",
   "thumb_time": 12.4
 }

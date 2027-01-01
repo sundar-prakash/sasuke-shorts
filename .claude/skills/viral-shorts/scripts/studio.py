@@ -481,7 +481,7 @@ def cmd_voice(a):
     tmp = day / "_mix.wav"
     sf.write(tmp, mix.astype("float32"), SR)
     chain = "highpass=f=70,acompressor=threshold=-18dB:ratio=2:attack=8:release=120,loudnorm=I=-14:TP=-1.5:LRA=11"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-af", chain, "-ar", "44100", "-b:a", "160k", str(day / "audio.mp3")], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-af", chain, "-ar", "48000", "-b:a", "256k", str(day / "audio.mp3")], check=True)
     tmp.unlink(missing_ok=True)
     caps = captions_from_words(events, total)
     (day / "voice_timings.json").write_text(json.dumps(timings, indent=1))
@@ -723,8 +723,10 @@ def cmd_render(a):
     video = day / "video.mp4"
     # frames arrive as raw RGBA 1080x1920 (no JPEG step in the browser) and go straight into the encoder
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "1080x1920", "-framerate", str(fps), "-i", "-",
-                           "-i", str(day / "audio.mp3"), "-c:v", "libx264", "-preset", "veryfast", "-crf", str(c.get("crf", 23)),
-                           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(video)],
+                           "-i", str(day / "audio.mp3"), "-c:v", "libx264", "-preset", "medium", "-crf", str(c.get("crf", 17)),
+                           "-profile:v", "high", "-level", "4.2", "-maxrate", "20M", "-bufsize", "40M", "-g", str(fps * 2),
+                           "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                           "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-shortest", "-movflags", "+faststart", str(video)],
                           stdin=subprocess.PIPE)
     t0 = time.time()
     prog = {"n": 0}
@@ -748,6 +750,26 @@ def cmd_render(a):
         out({"ok": False, "error": r["reason"] or "render incomplete", "errors": r["errors"], "frames": prog["n"], "expected": total}, 1)
     out({"ok": True, "video": str(video), "frames": prog["n"], "fps": fps, "seconds": round(time.time() - t0),
          "size_mb": round(video.stat().st_size / 1e6, 1), "thumbnail": (day / "thumbnail.jpg").exists(), "startup_s": r["startup_s"]})
+
+
+# ───────────────────────────── master ─────────────────────────────
+def cmd_master(a):
+    """YouTube upload master: the 1080x1920 render scaled to 2160x3840 (lanczos), high bitrate, 48 kHz stereo audio.
+    YouTube gives 4K uploads its better codec (VP9/AV1) and bitrate, so every viewer, even at 1080p, sees a sharper Short.
+    Instagram keeps video.mp4 (1080x1920 is its maximum)."""
+    day = Path(a.day).resolve()
+    src, dst = day / "video.mp4", day / "video_yt.mp4"
+    if not src.exists():
+        out({"ok": False, "error": "video.mp4 missing"}, 1)
+    t0 = time.time()
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-vf", "scale=2160:3840:flags=lanczos",
+                        "-c:v", "libx264", "-preset", "faster", "-crf", "19", "-profile:v", "high", "-level", "5.2",
+                        "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                        "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", str(dst)],
+                       capture_output=True, text=True)
+    if r.returncode or not dst.exists():
+        out({"ok": False, "error": r.stderr[-500:]}, 1)
+    out({"ok": True, "video_yt": str(dst), "size_mb": round(dst.stat().st_size / 1e6, 1), "seconds": round(time.time() - t0)})
 
 
 # ───────────────────────────── thumb ─────────────────────────────
@@ -798,7 +820,7 @@ def cmd_finish(a):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("voice", "check", "sheets", "render", "thumb", "finish"):
+    for n in ("voice", "check", "sheets", "render", "thumb", "master", "finish"):
         p = sub.add_parser(n)
         p.add_argument("day")
         if n == "sheets":
@@ -807,7 +829,7 @@ def main():
             p.add_argument("--fps", type=int, default=0)
     a = ap.parse_args()
     try:
-        {"voice": cmd_voice, "check": cmd_check, "sheets": cmd_sheets, "render": cmd_render, "thumb": cmd_thumb, "finish": cmd_finish}[a.cmd](a)
+        {"voice": cmd_voice, "check": cmd_check, "sheets": cmd_sheets, "render": cmd_render, "thumb": cmd_thumb, "master": cmd_master, "finish": cmd_finish}[a.cmd](a)
     except SystemExit:
         raise
     except Exception as exc:

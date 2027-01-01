@@ -102,12 +102,34 @@ def cmd_youtube(a):
     yt = build("youtube", "v3", credentials=yt_creds(), cache_discovery=False)
     body = {"snippet": {"title": str(pk.get("yt_title") or day.name)[:100], "description": str(pk.get("yt_description", ""))[:4900],
                         "tags": list(pk.get("yt_tags", []))[:40], "categoryId": str(pk.get("yt_category_id") or "28"), "defaultLanguage": "en", "defaultAudioLanguage": "en"},
-            "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False, "embeddable": True}}
-    req = yt.videos().insert(part="snippet,status", body=body,
-                             media_body=MediaFileUpload(str(day / "video.mp4"), mimetype="video/mp4", chunksize=8 * 1024 * 1024, resumable=True))
-    resp = None
-    while resp is None:
-        _, resp = req.next_chunk()
+            "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False, "embeddable": True, "publicStatsViewable": True,
+                       "license": "youtube", "containsSyntheticMedia": False}}   # stylised animation, not realistic people/events
+    # translated titles/descriptions: the video shows up in searches in those languages (YouTube auto-captions and
+    # auto-translates the English speech for viewers by itself because defaultAudioLanguage is set)
+    loc = {}
+    for lang, v in (pk.get("localizations") or {}).items():
+        if isinstance(v, dict) and v.get("title"):
+            loc[str(lang)] = {"title": str(v["title"])[:100], "description": str(v.get("description", ""))[:4900]}
+    parts = "snippet,status" + (",localizations" if loc else "")
+    if loc:
+        body["localizations"] = loc
+    src = day / "video_yt.mp4" if (day / "video_yt.mp4").exists() else day / "video.mp4"   # 4K master when present
+    def upload(parts, body):
+        req = yt.videos().insert(part=parts, body=body, notifySubscribers=True,
+                                 media_body=MediaFileUpload(str(src), mimetype="video/mp4", chunksize=16 * 1024 * 1024, resumable=True))
+        resp = None
+        while resp is None:
+            _, resp = req.next_chunk()
+        return resp
+    try:
+        resp = upload(parts, body)
+    except Exception as e:     # a rejected translation or status field must never cost the upload
+        if "400" not in str(e) and "invalid" not in str(e).lower():
+            raise
+        body.pop("localizations", None)
+        body["status"].pop("containsSyntheticMedia", None)
+        loc = {}
+        resp = upload("snippet,status", body)
     vid = resp["id"]
     thumb_note = "no thumbnail.jpg"
     if (day / "thumbnail.jpg").exists():
@@ -119,7 +141,8 @@ def cmd_youtube(a):
             thumb_note = ("custom thumbnail refused: verify the channel once at https://www.youtube.com/verify (phone number)"
                           if "permission" in msg.lower() or "forbidden" in msg.lower() or "403" in msg else f"custom thumbnail failed: {msg[:200]}")
     actual = ((yt.videos().list(part="status", id=vid).execute().get("items") or [{}])[0].get("status", {}).get("privacyStatus", privacy))
-    info = {"id": vid, "url": f"https://youtube.com/shorts/{vid}", "privacy": actual, "at": int(time.time()), "thumbnail": thumb_note}
+    info = {"id": vid, "url": f"https://youtube.com/shorts/{vid}", "privacy": actual, "at": int(time.time()), "thumbnail": thumb_note,
+            "uploaded": src.name, "languages": sorted(loc)}
     if actual != privacy:
         info["note"] = "Locked to private until the Google Cloud project passes the YouTube API audit; publish it from YouTube Studio meanwhile."
     if pk.get("pinned_comment"):
@@ -168,7 +191,9 @@ def gh_host(video: Path, name: str, mime: str = "video/mp4"):
 
 def ig_container(uid, token, pk, video: Path, method: str, url: str = "", cover: str = ""):
     params = {"media_type": "REELS", "caption": str(pk.get("ig_caption_full", ""))[:2200],
-              "share_to_feed": "true", "access_token": token}
+              "share_to_feed": "true", "access_token": token,
+              # names the original sound, so others can reuse it and lead viewers back to the Reel
+              "audio_name": str(pk.get("ig_audio_name") or pk.get("yt_title", "")).replace(" #shorts", "")[:60] or "sasuke.explores original audio"}
     if cover:
         params["cover_url"] = cover          # the designed thumbnail (hook text) as the Reel cover
     elif pk.get("thumb_time"):

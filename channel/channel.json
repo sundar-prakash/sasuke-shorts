@@ -19,7 +19,7 @@
   "sfx_level": 0.55,
   "sfx_duck": 0.35,
   "fps": 24,
-  "crf": 23,
+  "crf": 17,
   "render_quality": "cpu",
   "qa_fps": 3,
   "youtube_privacy": "public",
