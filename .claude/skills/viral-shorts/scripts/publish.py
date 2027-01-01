@@ -160,7 +160,8 @@ def graph(method, path, **kw):
         data = {"raw": r.text[:300]}
     if r.status_code >= 400 or (isinstance(data, dict) and data.get("error")):
         err = data.get("error", {}) if isinstance(data, dict) else {}
-        raise RuntimeError(f"Instagram API {r.status_code}: {err.get('message') or str(data)[:300]}")
+        extra = " ".join(f"{k}={err[k]}" for k in ("code", "error_subcode", "error_user_msg") if err.get(k))
+        raise RuntimeError(f"Instagram API {r.status_code}: {err.get('message') or str(data)[:300]} {extra}".strip())
     return data
 
 
