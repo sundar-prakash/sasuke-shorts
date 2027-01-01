@@ -2543,7 +2543,8 @@ export function glowPath(points, { color = '#3FE0B0', radius = 0.05, speed = 1.5
 
 // Wind / air flow lines: white streamlines moving along +x through a box, bending around an obstacle.
 // bend(y, z, x) -> [dy, dz] lets lines part around a shape (e.g. a rider). Returns { group, update(t, strength=1) }.
-export function flowLines({ count = 18, from = [-3, 0.3, -0.6], to = [3, 2.2, 0.6], color = '#FFFFFF', speed = 1.2, bend = null, opacity = 0.85 } = {}) {
+export function flowLines({ count = 18, from = [-3, 0.3, -0.6], to = [3, 2.2, 0.6], color = '#FFFFFF', speed = 1.2, bend = null, opacity = 0.85, radius = 0.012 } = {}) {
+  // radius is in the group's own units: when you scale the group up (big tower shots), pass radius ≈ 0.012 / scale so lines stay thin
   const group = new THREE.Group(), lines = []; let seed = 77; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < count; i++) {
     const y = from[1] + (to[1] - from[1]) * rng(), z = from[2] + (to[2] - from[2]) * rng();
@@ -2553,7 +2554,7 @@ export function flowLines({ count = 18, from = [-3, 0.3, -0.6], to = [3, 2.2, 0.
       const [dy, dz] = bend ? bend(y, z, x) : [0, 0];
       pts.push([x, y + dy, z + dz]);
     }
-    const gp = glowPath(pts, { color, radius: 0.012, speed: speed * (0.8 + 0.4 * rng()), dashes: 3, intensity: 1.0 });
+    const gp = glowPath(pts, { color, radius, speed: speed * (0.8 + 0.4 * rng()), dashes: 3, intensity: 1.0 });
     gp.mesh.material.uniforms.uC.value.set(color);
     group.add(gp.mesh); lines.push(gp);
   }

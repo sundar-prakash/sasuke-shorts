@@ -68,3 +68,21 @@ Every scene must make sense to an adult who knows the real world. Before locking
    - Read each line aloud in your head at speaking speed: if a listener could hear two words as one ("bunk-actually"), split the sentence or add a comma.
 4. `sfx.json`: `[{"t":seconds,"type":"pop|ping|slap|skitter|electric|buzz|boom|pin|whoosh|silence","gain":0.04-0.15,"duration":s}]`.
    **The voice is the star; sound effects are seasoning.** 6–10 cues for the whole video, only on story moments (the act, the strange consequence, a comic reaction, the reveal). No sound on ordinary cuts, `whoosh` max 2, no cue during the hook line, cues at least 2 s apart. Add one `silence` (0.6–0.8 s) in the pause before "But how…?". You do not know exact timings until the voice runs, so estimate from ~3.4 words a second; the mixer thins and ducks cues automatically, and you can fine-tune `t` against `voice_timings.json` afterwards (re-run voice only if you changed sfx.json and the duration is fine; it is cheap).
+
+
+## Easter egg: a Sasuke Uchiha nod in every video
+The channel is sasuke.explores, so every video hides one small, funny nod to Sasuke Uchiha, the way Zack Snyder drops a random cyclist falling over for no reason. Fans who spot it comment about it; everyone else hardly notices.
+- **One per video, 1–2 s, for no reason.** It happens in the background or foreground of a shot and the story carries on as if nothing happened. Mid-video or in the last shot, never during the hook (first 3 s) and never covering a new part, a number or a key fact.
+- **Made by us, in our style.** Nods, not copies: never the official character art, the Uchiha crest, the exact Sharingan design, the Naruto logo or the leaf-village symbol, and no names written on screen. This keeps it safe from copyright claims.
+- **Ideas (don't repeat one from the last 10 videos; invent new ones that fit the scene):**
+  - a tomato (his favourite food) rolls past, falls off a shelf or pops up somewhere absurd
+  - a crow lands, stares at the camera and flies off
+  - a hawk flies across the sky
+  - a blue spark crackles with a tiny bird-chirp sound
+  - a kunai stuck in a wall or a tree
+  - a red-and-white round paper fan on a table (Uchiha means "paper fan")
+  - a stick figure with spiky dark hair and a blue shirt walks past, brooding, hands in pockets
+  - a sign, poster or steam cloud shaped like a lightning bolt
+  - a small plant pot with a tomato plant on a window sill
+- **Fits the scene.** A kitchen gets the tomato on the counter, a sky shot gets the hawk, a street gets the brooding walker.
+- Write it in the prompt.md `**Easter egg:**` line. The `pinned_comment` may tease it ("Did you spot the 🍅? 👀"), but the title and caption never do.

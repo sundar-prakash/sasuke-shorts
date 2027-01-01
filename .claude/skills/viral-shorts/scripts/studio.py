@@ -839,7 +839,7 @@ def cmd_finish(a):
     hist_p = REPO / "channel" / "history.json"
     hist = load(hist_p, []) or []
     entry = {"date": day.name, "title": title, "hook": _field(plan, "Hook Claim"), "why": _field(plan, "One-line Why"), "style": _field(plan, "Style"),
-             "category": _field(plan, "Category"), "tone": _field(plan, "Tone"), "yt_title": pack.get("yt_title", ""), "duration": (load(day / "audio.json", {}) or {}).get("duration")}
+             "category": _field(plan, "Category"), "tone": _field(plan, "Tone"), "easter_egg": _field(plan, "Easter egg"), "yt_title": pack.get("yt_title", ""), "duration": (load(day / "audio.json", {}) or {}).get("duration")}
     hist = [h for h in hist if h.get("date") != day.name] + [entry]
     hist_p.write_text(json.dumps(hist, indent=1))
     log = REPO / "channel" / "log" / day.name

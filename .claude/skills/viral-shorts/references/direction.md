@@ -4,7 +4,8 @@
 ```
 # Title: <punchy curiosity title, ≤ 60 chars>
 **Category:** <number_mystery | versus | build_it | xray_inside | myth_test | why_daily | what_if | pop_parody | danger_science | unnoticed | true_story | fiction_story>
-**Tone:** <funny | eye_opening | dramatic | cozy>  
+**Tone:** <funny | eye_opening | dramatic | cozy>
+**Easter egg:** <the Sasuke nod in this video, its second and shot (story.md, Easter egg)>  
 **Style:** <real | toon>
 **Premise:** <one sentence>
 **Hook Claim:** <Step 0 hook claim, ≤ 15 words>

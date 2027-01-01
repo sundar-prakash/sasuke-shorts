@@ -40,6 +40,9 @@ const lane = glowPath([[1.6, 0.03, -2], [1.6, 0.03, -30]], { color: '#3FE0B0', r
 const unX = xray(carShell);                       // see-through shell with glowing edges; unX() restores it
 const flow = glowPath(points, { color: '#3FE0B0', radius: 0.04 });   // energy / water / current moving along a path
 const wind = flowLines({ from: [-3, 0.2, -0.6], to: [3, 2, 0.6], bend: (y, z, x) => [...] });   // air streamlines
+// Wind lines are a hint, never a curtain: 8–16 lines, opacity 0.2–0.35, and if you scale the group up pass
+// radius ≈ 0.012 / scale (a group scaled 9× needs radius ≈ 0.0025) so the lines stay hair-thin. They must never
+// cover the machine or its new part; in a storm let rain, dark sky and motion carry it, not thicker lines.
 onUpdate(t) {
   lane.update(t, growK); flow.update(t); wind.update(t, strength);
   studio.overlay(ctx => {
@@ -55,6 +58,8 @@ onUpdate(t) {
 - Vehicles and machines: build them from `pbr` parts (painted metal `metal_plate` tinted, rubber = dark `rusty_metal_02` low roughness, glass = transparent physical material) with real proportions; X-ray the body to show the parts that matter. Never leave a plain box car on screen.
 
 ## 0b. The real-world look (required: this is what stops it looking cheap)
+
+**Bright, clear light (the owner found a video "too dull overall"):** phone screens are small and often in sunlight, so every shot must read bright and crisp. Day: `toneMappingExposure` about 1.2, hemisphere ≥ 0.5, environment ≥ 1.0, fog thin (density ≤ 0.0025); vignette ≤ 0.18 alpha. Storms and nights are "dark blue but readable" (exposure ≥ 1.25, the machine still clearly lit); sunsets warm but not washed out white. In QA, a frame that looks grey, muddy or hazy is a medium fix.
 
 **Where pictures come from:** only the 3D scene itself, built in code, plus the bundled free (CC0) asset pack in `assets/` (photo skies, photo-scanned textures, scanned props). Never download pictures from Google or other sites (copyright strikes) and never use AI-generated images. Use an asset only when it fits the topic; if nothing in the pack fits, model the thing from shapes or leave it out.
 
