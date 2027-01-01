@@ -8,7 +8,7 @@ Goal: more followers and subscribers on YouTube Shorts and Instagram Reels. Ever
 - Last week's `channel/strategy.json` and the latest report in `channel/reports/`.
 
 ## Steps
-1. **Rank the week's videos** by what matters for growth: average percentage viewed (retention) and shares/saves first, then subscribers or follows gained, then views. A video with fewer views but much higher retention is the better template.
+1. **Rank the categories and styles** (the experiment, categories.md): average retention, shares+saves, follows and views per `category` and per `style` (from history.json + stats.json). Then **rank the week's videos** by what matters for growth: average percentage viewed (retention) and shares/saves first, then subscribers or follows gained, then views. A video with fewer views but much higher retention is the better template.
 2. **Explain winners and losers** from their actual scripts: the hook's first sentence, the topic's pull (trend or evergreen), clarity (one idea or too many), pacing, title and cover. Be specific: quote the hook line.
 3. **Research trends** with web search (3–6 searches, no more): what's trending this week in anime, superhero movies, games, viral science, and holidays/events in the next 7–10 days; which Shorts/Reels formats are getting shares. Only keep trends this channel can tell as a 60 s stick-figure what-if or explainer, without spoilers.
 4. **Write the report** `channel/reports/<YYYY>-W<ww>.md` (ISO week), short and plain:
@@ -24,12 +24,13 @@ Goal: more followers and subscribers on YouTube Shorts and Instagram Reels. Ever
   "avoid": ["concrete things to stop, including topics not to repeat"],
   "hook_patterns": ["5 fill-in-the-blank hook patterns that fit the winners"],
   "topic_themes": ["4-6 themes worth riding next week"],
-  "title_ideas": [{"title": "≤ 60 chars", "angle": "one line: the one idea + why it will hook", "category": "build_it|how_it_works|explanation|real_story|fictional_story|comedy_skit|anime_parody|series_parody"}]
+  "title_ideas": [{"title": "≤ 60 chars", "angle": "one line: the one idea + why it will hook", "category": "number_mystery|versus|build_it|xray_inside|myth_test|why_daily|what_if|pop_parody|danger_science"}],
+  "category_weights": {"number_mystery": 0.2, "...": 0.1}
 }
 ```
-   Give 7–10 `title_ideas`, none already in history.json, at least 3 riding a current trend.
+   Give 14 `title_ideas` (2 videos a day), none already in history.json, at least 3 riding a current trend. During the first two weeks (from `experiment_start`) keep `category_weights` empty so the categories.md rotation runs; after that give 70% of the weight to the top 3 categories and 30% to the rest.
 
 Keep the whole review under ~15 minutes and a modest token budget: read only the files listed, and do not open videos or images.
 
 ## Owner's format rule
-Keep `channel/channel.json` → `format_mix` (the owner's choice): every `strategy.json` must contain at least that many `build_it` title ideas per 7 (see build-it.md for good topics). Report how `build_it` videos perform against the others in the weekly report, but never drop the format on your own.
+The owner likes `build_it`: keep it in the mix and report how it does against the others, but let the numbers decide its share after the first two weeks.

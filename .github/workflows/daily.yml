@@ -1,14 +1,19 @@
-# Makes, checks, renders (on a Modal cloud GPU) and publishes one Short every day.
+# Makes, checks, renders (on a Modal cloud GPU) and publishes two Shorts every day (slot A morning, slot B evening).
 # GitHub runner: Claude writes and checks the video (~45 min, free on a public repo). Modal T4 GPU: render (~5 min).
 name: Daily Short
 
 on:
   schedule:
-    - cron: "17 12 * * *"        # 12:17 UTC = 17:47 IST
+    - cron: "47 1 * * *"         # 01:47 UTC = 07:17 IST (slot A)
+    - cron: "17 12 * * *"        # 12:17 UTC = 17:47 IST (slot B)
   workflow_dispatch:
     inputs:
       title:
         description: "Title to make (leave blank and Claude picks one from the strategy)"
+        required: false
+        default: ""
+      category:
+        description: "Category (leave blank for the rotation): number_mystery, versus, build_it, xray_inside, myth_test, why_daily, what_if, pop_parody, danger_science"
         required: false
         default: ""
       publish:
@@ -44,8 +49,10 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           D=$(TZ=Asia/Kolkata date +%F)
-          # a scheduled run never makes a second video on the same day
-          if [ "${{ github.event_name }}" = "schedule" ] && [ -f "channel/log/$D/upload_pack.json" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+          # two videos a day: a scheduled run skips once today already has two finished videos
+          DONE=$(ls -d channel/log/$D channel/log/$D-* 2>/dev/null | while read d; do [ -f "$d/upload_pack.json" ] && echo x; done | wc -l | tr -d ' ')
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$DONE" -ge 2 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "$DONE" -ge 1 ]; then echo "SLOT=B" >> "$GITHUB_ENV"; else echo "SLOT=A" >> "$GITHUB_ENV"; fi
           # a manual extra video on a day that already has one gets its own slot: 2027-01-01-2, -3, ...
           N="$D"; i=2; while [ -d "channel/log/$N" ]; do N="$D-$i"; i=$((i+1)); done
           echo "DATE=$N" >> "$GITHUB_ENV"
@@ -68,8 +75,10 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           TITLE: ${{ github.event.inputs.title }}
+          CATEGORY: ${{ github.event.inputs.category }}
         run: |
-          P="Use the viral-shorts skill. Run phase make for DAY=$DAY (today is $DATE). "
+          P="Use the viral-shorts skill. Run phase make for DAY=$DAY (today is $DATE, slot $SLOT of 2). "
+          if [ -n "$CATEGORY" ]; then P="$P Category: $CATEGORY."; fi
           if [ -n "$TITLE" ]; then P="$P Title: $TITLE"; else P="$P Pick the title yourself from channel/strategy.json and channel/history.json."; fi
           P="$P This run is unattended: never ask questions, decide and finish."
           claude -p "$P" --model opus --fallback-model sonnet --effort high --dangerously-skip-permissions --output-format text 2>&1 | tee "$DAY/claude_make.log" | tail -40

@@ -32,6 +32,28 @@ runSceneHarness({ studio, scene, camera, captions: CAPTIONS, voiceSegments: VOIC
 ```
 Expected size: **900–1600 lines**. Put repeated things (windows, cars, chairs, crowd people, stars) in loops with a seeded random generator (`makeRng(seed)` as in the example), so every render is identical.
 
+## 0c. Explainer toolkit (style `real`: the reference-video look)
+Import from `/engine.js`: `sentenceCaptions, toScreen, drawCallout, drawStat, drawBadge, drawGauge, xray, glowPath, flowLines`. Use them in every `real` video; each shot should show one of them. Overlays are queued inside `onUpdate` with `studio.overlay(ctx => { … })` and drawn over that frame only.
+```js
+const CAPS = sentenceCaptions(VOICE_SEGMENTS, { highlight: ['1 litre', 'extra 9 km'] });   // pass as captions: CAPS
+const lane = glowPath([[1.6, 0.03, -2], [1.6, 0.03, -30]], { color: '#3FE0B0', radius: 0.35 }); lane.mesh.scale.y = 0.08; scene.add(lane.mesh);
+const unX = xray(carShell);                       // see-through shell with glowing edges; unX() restores it
+const flow = glowPath(points, { color: '#3FE0B0', radius: 0.04 });   // energy / water / current moving along a path
+const wind = flowLines({ from: [-3, 0.2, -0.6], to: [3, 2, 0.6], bend: (y, z, x) => [...] });   // air streamlines
+onUpdate(t) {
+  lane.update(t, growK); flow.update(t); wind.update(t, strength);
+  studio.overlay(ctx => {
+    drawStat(ctx, { x: W * 0.7, y: H * 0.3, value: 20.3, unit: 'km', label: 'hybrid', color: '#3FE0B0', k });   // counts up with k
+    drawBadge(ctx, { x: W / 2, y: H * 0.18, text: '+9.5 km', k: (t - t0) / 0.6 });
+    const p = toScreen(battery, camera); if (p) drawCallout(ctx, { x: p.x, y: p.y, title: 'Battery', sub: 'never needs a plug', k });
+    drawGauge(ctx, { x: W * 0.78, y: H * 0.22, value: 0.7, label: 'WIND' });
+  });
+}
+```
+- Colour code for the whole video: orange `#FFB23F` = the normal/old one, green `#3FE0B0` = the clever one.
+- Keep overlays out of the caption band (y 0.62–0.78 of the frame) and the bottom 20%.
+- Vehicles and machines: build them from `pbr` parts (painted metal `metal_plate` tinted, rubber = dark `rusty_metal_02` low roughness, glass = transparent physical material) with real proportions; X-ray the body to show the parts that matter. Never leave a plain box car on screen.
+
 ## 0b. The real-world look (required: this is what stops it looking cheap)
 
 The owner rejected flat, hand-coloured worlds as "cheap graphics". Every scene is built from the CC0 asset pack (real photographed sky, photo-scanned textures, scanned 3D props); hand-coded shapes are only for things the pack does not have. The characters stay flat 2D stick figures: rich real world + simple characters is the channel's look. Study `references/example_build_site.html` (a short scene that the owner approved): it shows all of this in ~330 lines.

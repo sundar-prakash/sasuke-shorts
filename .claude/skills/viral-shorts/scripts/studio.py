@@ -511,6 +511,8 @@ def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, i
     """Serve DAY to headless Chrome, open scene.html with `query`, collect POSTed frames until /done."""
     html = (day / "scene.html").read_text(encoding="utf-8", errors="replace")
     html = html.replace("</head>", ERR_HOOK + "</head>", 1) if "</head>" in html else ERR_HOOK + html
+    # three.js comes from the local copy (scripts/vendor), never the CDN: a stalled CDN fetch froze renders before
+    html = re.sub(r"https://cdn\.jsdelivr\.net/npm/three@[\d.]+/", "/vendor/three/", html)
     page, eng = html.encode(), ENGINE.read_bytes()
     st = {"errors": [], "frames": 0, "done": threading.Event(), "last": 0.0, "first_at": None}
     lock = threading.Lock()
@@ -535,6 +537,8 @@ def browse(day: Path, query: str, on_frame=None, on_thumb=None, timeout=120.0, i
                 self._send(200, page, "text/html; charset=utf-8")
             elif p in ("/engine.js", "/scripts/ricks_engine.js"):
                 self._send(200, eng, "application/javascript")
+            elif p.startswith("/vendor/") and ".." not in p and (HERE / p[1:]).is_file():
+                self._send(200, (HERE / p[1:]).read_bytes(), "application/javascript")
             elif p.startswith("/assets/") and ".." not in p and (ASSETS / p[8:]).is_file():
                 f = ASSETS / p[8:]
                 ct = {".hdr": "application/octet-stream", ".jpg": "image/jpeg", ".png": "image/png", ".glb": "model/gltf-binary",
@@ -775,7 +779,7 @@ def cmd_finish(a):
         (day / "upload_pack.json").write_text(json.dumps(pack, indent=2))
     hist_p = REPO / "channel" / "history.json"
     hist = load(hist_p, []) or []
-    entry = {"date": day.name, "title": title, "hook": _field(plan, "Hook Claim"), "why": _field(plan, "One-line Why"),
+    entry = {"date": day.name, "title": title, "hook": _field(plan, "Hook Claim"), "why": _field(plan, "One-line Why"), "style": _field(plan, "Style"),
              "category": _field(plan, "Category"), "yt_title": pack.get("yt_title", ""), "duration": (load(day / "audio.json", {}) or {}).get("duration")}
     hist = [h for h in hist if h.get("date") != day.name] + [entry]
     hist_p.write_text(json.dumps(hist, indent=1))

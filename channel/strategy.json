@@ -1,15 +1,15 @@
 {
  "week": "2026-W53",
  "do": [
-  "Post 1 Short daily at a fixed time on both YouTube Shorts and Instagram Reels",
+  "Post 2 videos daily (slot A and slot B) and follow the categories.md two-week rotation to test categories and styles",
+  "Write like the reference videos (reference-style.md): daily-life contradiction with numbers in 3 s, show a side-by-side test, everyday analogy, recap with numbers, side-taking ending question",
   "State the what-if claim on screen and in voice within the first 2 seconds",
   "Keep one idea per script, 170-200 words, about 60 seconds, with a line at the end that loops back to the hook",
   "Max 2 characters named by role, no lore; first 15s = claim, world rule, who breaks it",
   "Show the trending character's look (Doom mask, Gojo blindfold) in the first second",
   "At least 3 of 7 videos ride a trend this week (Avengers Doomsday, X-Men meme, GTA 6, Hollow Purple pets)",
   "Keep the voice loudest: 6-12 SFX max, a cut every ~2s, camera always moving, 1-2 word captions",
-  "Use original voiceover audio on Reels",
-  "4 of every 7 videos are 'Let's build it' explainers (build-it.md): dumb start, 4-5 problem->fix steps each with a true hidden detail viewers never noticed, 5-year-old words, 'Congratulations, you built a proper ___' + payoff line"
+  "Use original voiceover audio on Reels"
  ],
  "avoid": [
   "Skipping upload days",
@@ -89,5 +89,7 @@
    "angle": "Mashle S3 premise tested with real strength science: how strong you'd need to be to punch a spell",
    "category": "how_it_works"
   }
- ]
+ ],
+ "category_weights": {},
+ "experiment_start": "2027-01-01"
 }

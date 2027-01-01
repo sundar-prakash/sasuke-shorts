@@ -579,10 +579,16 @@ export function createRicksStudio(opts = {}) {
     ctx2d.restore();
   }
 
+  // 2D overlays queued by the scene during onUpdate (labels, counters, badges, gauges); drawn over this frame only
+  const overlayQ = [];
+  function overlay(fn) { overlayQ.push(fn); }
+
   function renderComposite(t, captions, options = {}) {
     composer.render();
     ctx2d.clearRect(0, 0, W, H);
     ctx2d.drawImage(renderer.domElement, 0, 0, W, H);
+    for (const fn of overlayQ) { ctx2d.save(); try { fn(ctx2d, t); } catch (e) { console.error(e); } ctx2d.restore(); }
+    overlayQ.length = 0;
     drawTransitionFx(t);
     fx.lastT = t;
 
@@ -606,7 +612,9 @@ export function createRicksStudio(opts = {}) {
       const age = Math.max(0, t - cap[0]);
       const pop = age < 0.08 ? 1.08 - 0.08 * (age / 0.08) : 1.0;
       const text = String(cap[2] || '').trim();
-      if (text) {
+      if (text && (cap[3] || opts.captionStyle === 'sentence')) {
+        drawSentenceCaption(ctx2d, text, (cap[3] && cap[3].hl) || [], pop);
+      } else if (text) {
         ctx2d.save();
         ctx2d.translate(W * 0.5, H * (opts.captionY ?? 0.70));
         let size = opts.captionSize ?? 78;
@@ -633,6 +641,41 @@ export function createRicksStudio(opts = {}) {
         ctx2d.restore();
       }
     }
+  }
+
+  // Reference-style sentence caption: 1-2 lines, bold white, key words in orange/green, soft shadow, no heavy outline.
+  function drawSentenceCaption(ctx, text, hl, pop = 1) {
+    const size = opts.captionSize ?? 62, lh = size * 1.18, maxW = W * 0.84;
+    const font = `800 ${size}px "Montserrat", "Inter", "Arial Black", Arial, sans-serif`;
+    ctx.save();
+    ctx.font = font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const low = hl.map(h => String(h).toLowerCase());
+    // mark which characters are highlighted
+    const marks = new Array(text.length).fill(0);
+    low.forEach((h, k) => { let i = text.toLowerCase().indexOf(h); while (h && i >= 0) { for (let j = i; j < i + h.length; j++) marks[j] = 1 + (k % 2); i = text.toLowerCase().indexOf(h, i + h.length); } });
+    const words = []; let pos = 0;
+    for (const w of text.split(' ')) { words.push({ w, m: marks.slice(pos, pos + w.length) }); pos += w.length + 1; }
+    const lines = [[]]; let lw = 0; const sp = ctx.measureText(' ').width;
+    for (const wd of words) { const ww = ctx.measureText(wd.w).width; if (lw + ww > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(wd); lw += ww + sp; }
+    const y0 = H * (opts.captionY ?? 0.70) - (lines.length - 1) * lh / 2;
+    ctx.translate(W / 2, 0); ctx.scale(pop, pop);
+    const colors = ['#FFFFFF', '#FFB23F', '#3FE0B0'];
+    lines.forEach((ln, li) => {
+      const total = ln.reduce((a, wd) => a + ctx.measureText(wd.w).width, 0) + sp * (ln.length - 1);
+      let x = -total / 2; const y = y0 + li * lh;
+      for (const wd of ln) {
+        for (let i = 0; i < wd.w.length; i++) {
+          const ch = wd.w[i];
+          ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 4;
+          ctx.lineWidth = size * 0.07; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.strokeText(ch, x, y);
+          ctx.shadowColor = 'transparent';
+          ctx.fillStyle = colors[wd.m[i] || 0]; ctx.fillText(ch, x, y);
+          x += ctx.measureText(ch).width;
+        }
+        x += sp;
+      }
+    });
+    ctx.restore();
   }
 
   // The cover people see before they tap: punch-in on the hero moment, richer colour, huge 2-line hook with the
@@ -738,7 +781,7 @@ export function createRicksStudio(opts = {}) {
     ctx.restore();
   }
 
-  return { renderer, scene, camera, composer, bloom, ao, compCanvas, ctx2d, renderComposite, setTransitionFx };
+  return { renderer, scene, camera, composer, bloom, ao, compCanvas, ctx2d, renderComposite, setTransitionFx, overlay };
 }
 
 export function createLightingRig(scene) {
@@ -2374,4 +2417,145 @@ export function contactShadow(parent, x, z, sx, sz = sx, y = 0.012) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), _contactMat);
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.scale.set(sx, sz, 1); m.renderOrder = 2; parent.add(m);
   return m;
+}
+
+
+// ═════════════════════ Explainer toolkit (the reference-video look) ═════════════════════
+// Sentence captions: one caption per voice segment (long ones split into <= maxWords chunks), key words coloured.
+// Use: captions: sentenceCaptions(VOICE_SEGMENTS, { highlight: ['1 litre', 'extra 9 km'] })
+export function sentenceCaptions(voiceSegments, { highlight = [], maxWords = 8 } = {}) {
+  const out = [];
+  for (const s of voiceSegments || []) {
+    const words = String(s.text || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) continue;
+    const dur = (s.end - s.start) / words.length;
+    // break at a comma/full stop when the chunk has 3+ words, otherwise at maxWords
+    let i0 = 0;
+    for (let i = 0; i < words.length; i++) {
+      const n = i - i0 + 1, punct = /[,.;:!?]$/.test(words[i]);
+      if (i === words.length - 1 || n >= maxWords || (punct && n >= 3 && words.length - i - 1 >= 2)) {
+        out.push([s.start + i0 * dur, s.start + (i + 1) * dur + 0.05, words.slice(i0, i + 1).join(' '), { hl: highlight }]);
+        i0 = i + 1;
+      }
+    }
+  }
+  return out;
+}
+
+const _v3 = new THREE.Vector3();
+// Screen position (px on the 1080x1920 frame) of a 3D point or object; null if behind the camera.
+export function toScreen(target, camera) {
+  if (target.isObject3D) target.getWorldPosition(_v3); else _v3.copy(target);
+  _v3.project(camera);
+  if (_v3.z > 1) return null;
+  return { x: (_v3.x * 0.5 + 0.5) * W, y: (-_v3.y * 0.5 + 0.5) * H };
+}
+
+const _ease = k => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
+const _rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+
+// Label box with a leader line to a point, like "Battery / never needs a plug". k = 0..1 reveal.
+export function drawCallout(ctx, { x, y, title, sub = '', boxX = null, boxY = null, k = 1, accent = '#3FE0B0' }) {
+  const a = _ease(k); if (a <= 0) return;
+  ctx.globalAlpha = a;
+  const bx = boxX ?? Math.min(W - 420, x + 60), by = boxY ?? Math.max(120, y - 200);
+  ctx.font = '700 44px "Montserrat", Inter, sans-serif'; const tw = ctx.measureText(title).width;
+  ctx.font = '500 28px "Montserrat", Inter, sans-serif'; const sw = sub ? ctx.measureText(sub).width : 0;
+  const bw = Math.max(tw, sw) + 44, bh = sub ? 114 : 72;
+  ctx.strokeStyle = accent; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx + 20, by + bh); ctx.stroke();
+  ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(12,16,20,0.82)'; _rr(ctx, bx, by, bw, bh, 14); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '700 44px "Montserrat", Inter, sans-serif'; ctx.fillText(title, bx + 22, by + 14);
+  if (sub) { ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '500 28px "Montserrat", Inter, sans-serif'; ctx.fillText(sub, bx + 22, by + 68); }
+  ctx.globalAlpha = 1;
+}
+
+// Big counting number with a unit and a small label ("10.8 km / petrol"); counts from `from` to `value` as k goes 0..1.
+export function drawStat(ctx, { x, y, value, from = 0, unit = '', label = '', decimals = 1, color = '#FFB23F', size = 92, k = 1 }) {
+  const v = from + (value - from) * _ease(k);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 16;
+  ctx.font = `900 ${size}px "Montserrat", Inter, sans-serif`;
+  const num = v.toFixed(decimals), nw = ctx.measureText(num).width;
+  ctx.font = `800 ${size * 0.42}px "Montserrat", Inter, sans-serif`; const uw = unit ? ctx.measureText(unit).width + 8 : 0;
+  const x0 = x - (nw + uw) / 2;
+  ctx.textAlign = 'left'; ctx.fillStyle = color; ctx.font = `900 ${size}px "Montserrat", Inter, sans-serif`; ctx.fillText(num, x0, y);
+  if (unit) { ctx.font = `800 ${size * 0.42}px "Montserrat", Inter, sans-serif`; ctx.fillText(unit, x0 + nw + 8, y); }
+  if (label) { ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = `600 ${size * 0.34}px "Montserrat", Inter, sans-serif`; ctx.fillText(label, x, y + size * 0.42); }
+  ctx.shadowColor = 'transparent';
+}
+
+// Pill badge ("+9.5 km", "OFF!", "56%") that pops in with k.
+export function drawBadge(ctx, { x, y, text, bg = '#3FE0B0', fg = '#07120E', size = 64, k = 1 }) {
+  const a = _ease(k); if (a <= 0) return;
+  const sc = 0.6 + 0.4 * a + (k < 1 ? Math.sin(k * Math.PI) * 0.12 : 0);
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.globalAlpha = a;
+  ctx.font = `900 ${size}px "Montserrat", Inter, sans-serif`; const w = ctx.measureText(text).width + size * 0.9, h = size * 1.35;
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 20; ctx.fillStyle = bg; _rr(ctx, -w / 2, -h / 2, w, h, h * 0.28); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.stroke();
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, size * 0.05);
+  ctx.restore();
+}
+
+// Dial gauge (speed, pressure, wind force): value 0..1, green -> red arc.
+export function drawGauge(ctx, { x, y, r = 150, value = 0.5, label = '' }) {
+  const a0 = Math.PI * 0.8, a1 = Math.PI * 2.2;
+  ctx.fillStyle = 'rgba(245,245,245,0.95)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 10; ctx.strokeStyle = '#333'; ctx.stroke();
+  const segs = [['#22C55E', 0, 0.45], ['#FACC15', 0.45, 0.72], ['#EF4444', 0.72, 1]];
+  for (const [c, f0, f1] of segs) { ctx.strokeStyle = c; ctx.lineWidth = r * 0.14; ctx.beginPath(); ctx.arc(x, y, r * 0.8, a0 + (a1 - a0) * f0, a0 + (a1 - a0) * f1); ctx.stroke(); }
+  const ang = a0 + (a1 - a0) * Math.max(0, Math.min(1, value));
+  ctx.strokeStyle = '#B91C1C'; ctx.lineWidth = r * 0.07; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ang) * r * 0.72, y + Math.sin(ang) * r * 0.72); ctx.stroke();
+  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(x, y, r * 0.1, 0, Math.PI * 2); ctx.fill();
+  if (label) { ctx.fillStyle = '#111'; ctx.font = `800 ${r * 0.2}px "Montserrat", Inter, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(label, x, y + r * 0.55); }
+}
+
+// X-ray: make a model see-through (cool glass shell) so the parts inside show. Returns restore().
+// Keep the inside parts normal (or give them emissive glow) and call xray() only on the shell.
+export function xray(group, { color = '#9FE8FF', opacity = 0.26 } = {}) {
+  const saved = [];
+  const glass = new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.1, metalness: 0.0, depthWrite: false,
+    emissive: new THREE.Color(color), emissiveIntensity: 0.08 });
+  const edgeMat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9, toneMapped: false });
+  const edges = [];
+  group.traverse(o => { if (o.isMesh) { saved.push([o, o.material, o.castShadow]); o.material = glass; o.castShadow = false; } });
+  for (const [o] of saved) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 25), edgeMat); o.add(e); edges.push([o, e]); }
+  return () => { saved.forEach(([o, m, c]) => { o.material = m; o.castShadow = c; }); edges.forEach(([o, e]) => o.remove(e)); };
+}
+
+// Glowing path with moving dashes: energy flow (battery -> wheel), a lane drawn on a road, a pipe showing flow.
+// points: [[x,y,z],...]. Returns { mesh, update(t, progress=1) } where progress grows the path from its start.
+export function glowPath(points, { color = '#3FE0B0', radius = 0.05, speed = 1.5, dashes = 12, intensity = 2.2 } = {}) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  const geo = new THREE.TubeGeometry(curve, Math.max(32, points.length * 24), radius, 10, false);
+  const uni = { uT: { value: 0 }, uP: { value: 1 }, uC: { value: new THREE.Color(color) }, uI: { value: intensity }, uD: { value: dashes }, uA: { value: 1 } };
+  const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform float uT, uP, uI, uD, uA; uniform vec3 uC;
+      void main(){ if (vUv.x > uP) discard; float d = fract(vUv.x * uD - uT); float dash = smoothstep(0.0, 0.15, d) * (1.0 - smoothstep(0.55, 0.7, d));
+      gl_FragColor = vec4(uC * (0.55 + dash * uI), (0.55 + 0.45 * dash) * uA); }` });
+  const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 5;
+  return { mesh, update(t, progress = 1) { uni.uT.value = t * speed; uni.uP.value = Math.max(0, Math.min(1, progress)); } };
+}
+
+// Wind / air flow lines: white streamlines moving along +x through a box, bending around an obstacle.
+// bend(y, z, x) -> [dy, dz] lets lines part around a shape (e.g. a rider). Returns { group, update(t, strength=1) }.
+export function flowLines({ count = 18, from = [-3, 0.3, -0.6], to = [3, 2.2, 0.6], color = '#FFFFFF', speed = 1.2, bend = null, opacity = 0.85 } = {}) {
+  const group = new THREE.Group(), lines = []; let seed = 77; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < count; i++) {
+    const y = from[1] + (to[1] - from[1]) * rng(), z = from[2] + (to[2] - from[2]) * rng();
+    const pts = [];
+    for (let j = 0; j <= 40; j++) {
+      const x = from[0] + (to[0] - from[0]) * j / 40;
+      const [dy, dz] = bend ? bend(y, z, x) : [0, 0];
+      pts.push([x, y + dy, z + dz]);
+    }
+    const gp = glowPath(pts, { color, radius: 0.012, speed: speed * (0.8 + 0.4 * rng()), dashes: 3, intensity: 1.0 });
+    gp.mesh.material.uniforms.uC.value.set(color);
+    group.add(gp.mesh); lines.push(gp);
+  }
+  return { group, update(t, strength = 1) { lines.forEach(l => l.update(t, 1)); group.visible = strength > 0.01; group.children.forEach(m => m.material.uniforms.uA.value = opacity * strength); } };
 }
