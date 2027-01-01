@@ -839,7 +839,7 @@ def cmd_finish(a):
     hist_p = REPO / "channel" / "history.json"
     hist = load(hist_p, []) or []
     entry = {"date": day.name, "title": title, "hook": _field(plan, "Hook Claim"), "why": _field(plan, "One-line Why"), "style": _field(plan, "Style"),
-             "category": _field(plan, "Category"), "yt_title": pack.get("yt_title", ""), "duration": (load(day / "audio.json", {}) or {}).get("duration")}
+             "category": _field(plan, "Category"), "tone": _field(plan, "Tone"), "yt_title": pack.get("yt_title", ""), "duration": (load(day / "audio.json", {}) or {}).get("duration")}
     hist = [h for h in hist if h.get("date") != day.name] + [entry]
     hist_p.write_text(json.dumps(hist, indent=1))
     log = REPO / "channel" / "log" / day.name
@@ -850,6 +850,9 @@ def cmd_finish(a):
     need = {"analysis": None, "primary_keyword": None, "secondary_keywords": (5, 5), "search_phrases": (10, 10),
             "related_terms": (5, 5), "title_options": (5, 5), "hashtags": (5, 5), "yt_tags": (15, 25), "ig_caption_full": None, "yt_title": None}
     seo_gaps = [k for k, n in need.items() if not pack.get(k) or (n and not (n[0] <= len(pack.get(k) or []) <= n[1]))]
+    langs = [k for k, v in (pack.get("localizations") or {}).items() if isinstance(v, dict) and v.get("title")]
+    if len(langs) < 20:
+        seo_gaps.append(f"localizations ({len(langs)} of 23 languages)")
     out({"ok": True, "title": title, "history_items": len(hist), "fallback_pack": bool(pack.get("fallback")),
          **({"seo_brief_gaps": seo_gaps} if seo_gaps and not pack.get("fallback") else {})})
 

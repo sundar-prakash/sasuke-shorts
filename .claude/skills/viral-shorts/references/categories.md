@@ -17,6 +17,13 @@ Styles:
 | 7 | `what_if` | toon | "What if ___?" (science what-if, funny) | story.md 7 beats: claim, rule, who breaks it, escalation, twist, payoff | "What should happen next?" |
 | 8 | `pop_parody` | toon | "What if [famous hero/villain] ran [everyday place]?" | one famous premise, spoiler-free, trend-riding | "Who should we try next?" |
 | 9 | `danger_science` | real | "What actually happens if ___?" (lightning hits a car, a lift cable snaps, a tyre bursts) | the scary moment → slow-motion X-ray of what really happens → the safety design that saves you → one safety tip | "Would you have known this?" |
+| 10 | `unnoticed` | real | "You've seen this 1,000 times and never noticed ___." (the hole in a padlock, the arrow on the fuel gauge, the tiny hole in a pen cap) | close-up of the detail → what goes wrong without it (shown) → why it's there → 1–2 more hidden details on the same object, each faster | "What's one detail you noticed today?" |
+| 11 | `true_story` | real | "In 19__, ___ happened, and nobody knew why." (a real engineering/science event: Pamban bridge in the 1964 cyclone, the Tacoma bridge, the first Chennai metro tunnel, how a ship passes Panama) | set the scene with one date and place → the problem → the tense moment → the clever real fix → what it changed today | "Had you heard this story?" |
+| 12 | `fiction_story` | toon | "A ___ wakes up and ___." (a short made-up story about an everyday object or a stick-figure hero, with a science twist at the end) | story.md 7 beats, one character, a funny setback, a twist the viewer didn't see coming, the real science fact as the payoff | "What should happen in part 2?" |
+
+**Tone (pick one per video and write a `**Tone:**` line in the prompt.md header):** `funny` (visual gags, one wry line, comic timing), `eye_opening` (a fact that changes how you see a daily thing), `dramatic` (tension, a countdown, a near-miss) or `cozy` (calm, satisfying build). Mix tones across the week like categories; humour fits every category as long as the facts stay right. Log the tone in history so the weekly review can rank it too.
+
+**Creative and unique, not just "explain X":** every idea needs a fresh angle nobody has used (a surprising question, an unusual comparison, a story told from the object's point of view, a countdown). Before writing, list 5 angles for the chosen topic and take the one you have not seen in the topic search.
 
 Rules:
 - Real facts only; every number from a real, checkable source, shown as a tiny source line. No dangerous how-to: `danger_science` explains safety, never how to cause harm.
@@ -38,7 +45,9 @@ Rotate through the table so each category runs at least twice and each style at 
 | 5 | danger_science | number_mystery |
 | 6 | versus | what_if |
 | 7 | xray_inside | build_it |
-| 8 … 14 | repeat days 1–7 with new topics | |
+| 8 | unnoticed | fiction_story |
+| 9 | true_story | what_if |
+| 10 … 14 | repeat from day 1 with new topics, putting unnoticed / true_story / fiction_story in every other day | |
 
 From week 3 the weekly review sets `channel/strategy.json` → `category_weights`: 70% to the top 3 categories, 30% still exploring the rest. Slot choice: pick the category furthest behind its weight in the last 14 history entries (ties: the table order).
 
@@ -51,3 +60,6 @@ From week 3 the weekly review sets `channel/strategy.json` → `category_weights
 - danger_science: lightning hits a car; a lift cable snaps; a tyre bursts on the highway; touching a fallen electric wire (why you must not); a pressure cooker without a whistle.
 - build_it (small → huge; check each first): candle → lighthouse, paper boat → cruise ship, kite → glider, bicycle → motorbike, balloon → hot-air airship, straw → water tower, umbrella → satellite dish, torch → searchlight, spinning top → helicopter, wooden log → bridge, clay pot → pressure cooker, hand fan → wind turbine. Taken, never use: kettle → steam train, crate → plane, cave → home, jungle hole → tunnels, bucket/basket → lift, hole → petrol bunk.
 - what_if / pop_parody: see strategy.json `hook_patterns` and trends.
+- unnoticed: hole in a padlock's bottom; the little arrow next to the fuel icon; the tiny hole in a pen cap; ridges on a coin's edge; the blue light on a train coach; why bottle caps have 21 ridges; the gap under toilet doors.
+- true_story: Pamban bridge and the 1964 cyclone; Tacoma Narrows bridge dancing in the wind; the Apollo 13 CO2 filter made from spare parts; how Mumbai's dabbawalas never lose a box; the Leaning Tower of Pisa being saved.
+- fiction_story: a lonely ceiling fan that wants to fly; the last drop of petrol in a tank; a raindrop's trip to the sea; a lift that gets stage fright; a pressure cooker that refuses to whistle.
