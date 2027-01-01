@@ -1,1 +1,28 @@
-[]
+[
+ {
+  "date": "2027-01-01-4",
+  "phase": "make",
+  "at": 1798820079,
+  "cost_usd": 3.375,
+  "input_tokens": 32,
+  "output_tokens": 72354,
+  "cache_read_tokens": 1626511,
+  "cache_write_tokens": 192466,
+  "minutes": 14.1,
+  "turns": 39,
+  "ok": true
+ },
+ {
+  "date": "2027-01-01-4",
+  "phase": "qa",
+  "at": 1798820602,
+  "cost_usd": 0.783,
+  "input_tokens": 22,
+  "output_tokens": 14319,
+  "cache_read_tokens": 813942,
+  "cache_write_tokens": 139601,
+  "minutes": 8.3,
+  "turns": 35,
+  "ok": true
+ }
+]
